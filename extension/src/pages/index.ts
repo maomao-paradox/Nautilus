@@ -6,6 +6,11 @@ interface PageLink {
 
 const pages: PageLink[] = [
   {
+    title: "学习",
+    description: "学习",
+    path: "study.html",
+  },
+  {
     title: "一日公园",
     description: "滚动驱动昼夜变化的 3D 公园体验。",
     path: "hero.html",

@@ -6,6 +6,7 @@ import type { ExtMessage, ModuleConfigMap } from "@/types";
 import { defaultModuleConfigs } from "@/modules/index";
 import { appConfigKey, contentModules, domainConfigsKey } from "@/config";
 import { createModuleManager } from "./module-manager";
+import { channel, type GodOptions } from "@/modules/godMode/options";
 import {
   createMessageHandlers,
   type ContentMessageHandlers,
@@ -199,6 +200,24 @@ export const initializeContent = async (ctx: AppContext): Promise<void> => {
   if (ctx !== ctx.top) {
     return;
   }
+
+  // 一个面板会话复用一次异步加载，断开后不再应用尚未完成的更新。
+  let session: chrome.runtime.Port | undefined;
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== channel) return;
+    session = port;
+    const loading = moduleManager.getOrLoadModule("godMode").catch(() => null);
+    port.onMessage.addListener(async (options: GodOptions) => {
+      const mode = await loading;
+      if (session === port) port.postMessage(Boolean(mode?.enable(options)));
+    });
+    port.onDisconnect.addListener(async () => {
+      if (session !== port) return;
+      session = undefined;
+      const mode = await loading;
+      if (!session) mode?.disable();
+    });
+  });
 
   const version = chrome.runtime.getManifest().version;
 

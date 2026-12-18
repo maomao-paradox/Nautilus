@@ -5,6 +5,8 @@
  * 旧版本散落在各站点宿主页面 localStorage 的规则会在首次读取时自动迁移合并。
  */
 
+import { parseFilter, serializeRule } from "./filters";
+
 /** 拦截效果：hide 隐藏元素，其余效果用指定内容替换元素 */
 export type AdBlockEffect = "hide" | "image" | "gif" | "text" | "html";
 
@@ -32,6 +34,7 @@ export interface AdBlockRule {
 
 /** 扩展存储键，同时也是旧版本宿主 localStorage 的键 */
 export const AD_BLOCK_STORAGE_KEY = "kria-nove:ad-block-rules";
+const METADATA_KEY = `${AD_BLOCK_STORAGE_KEY}:metadata`;
 
 /** 规则数量上限，避免存储无限膨胀 */
 export const MAX_AD_BLOCK_RULES = 500;
@@ -42,6 +45,7 @@ const hasExtensionStorage = (): boolean =>
 
 /** 把任意来源的数据收敛成合法规则，非法数据返回 null */
 const normalizeRule = (raw: unknown): AdBlockRule | null => {
+  if (typeof raw === "string") raw = parseFilter(raw);
   if (!raw || typeof raw !== "object") return null;
   const value = raw as Record<string, unknown>;
   const selector = typeof value.selector === "string" ? value.selector : "";
@@ -55,15 +59,15 @@ const normalizeRule = (raw: unknown): AdBlockRule | null => {
     xpath: xpath || undefined,
     id: id || undefined,
     tagName: typeof value.tagName === "string" ? value.tagName : "",
-    className: typeof value.className === "string" ? value.className : undefined,
+    className:
+      typeof value.className === "string" ? value.className : undefined,
     hostname: typeof value.hostname === "string" ? value.hostname : "",
     createdAt:
       typeof value.createdAt === "string"
         ? value.createdAt
         : new Date().toISOString(),
-    effect: (typeof value.effect === "string"
-      ? value.effect
-      : undefined) as AdBlockEffect | undefined,
+    effect: (typeof value.effect === "string" ? value.effect : undefined) as
+      AdBlockEffect | undefined,
     value: typeof value.value === "string" ? value.value : undefined,
   };
 };
@@ -109,10 +113,8 @@ export const dedupeRules = (rules: AdBlockRule[]): AdBlockRule[] => {
 };
 
 /** 判断规则是否适用于目标域名（忽略大小写，仅精确匹配当前站点） */
-export const matchesHostname = (
-  rule: AdBlockRule,
-  hostname: string,
-): boolean => rule.hostname.toLowerCase() === hostname.toLowerCase();
+export const matchesHostname = (rule: AdBlockRule, hostname: string): boolean =>
+  rule.hostname.toLowerCase() === hostname.toLowerCase();
 
 /** 读取全部站点规则（含旧数据迁移） */
 export const readRules = async (): Promise<AdBlockRule[]> => {
@@ -121,21 +123,40 @@ export const readRules = async (): Promise<AdBlockRule[]> => {
   }
 
   try {
-    const snapshot = await chrome.storage.local.get(AD_BLOCK_STORAGE_KEY);
+    const snapshot = await chrome.storage.local.get([
+      AD_BLOCK_STORAGE_KEY,
+      METADATA_KEY,
+    ]);
+    const metadata = snapshot[METADATA_KEY] as
+      Record<string, string> | undefined;
     const stored = snapshot?.[AD_BLOCK_STORAGE_KEY];
     const list = Array.isArray(stored)
       ? stored
-          .map(normalizeRule)
+          .map((item) => {
+            const comment = typeof item === "string" && metadata?.[item];
+            return normalizeRule(comment ? `${item}\n${comment}` : item);
+          })
           .filter((rule): rule is AdBlockRule => Boolean(rule))
       : [];
 
     // 首次升级时把宿主 localStorage 中的旧规则并入扩展存储
     const legacy = readLegacyRules();
-    if (legacy.length === 0) return dedupeRules(list);
-
     const merged = dedupeRules([...list, ...legacy]);
-    await writeRules(merged);
-    window.localStorage.removeItem(AD_BLOCK_STORAGE_KEY);
+    const oldFormat =
+      Array.isArray(stored) &&
+      stored.some(
+        (item) =>
+          typeof item !== "string" ||
+          /^[^#\n]*##[^\n]+\n! Nautilus /.test(item),
+      );
+    if (legacy.length || oldFormat) {
+      try {
+        await writeRules(merged);
+        if (legacy.length) window.localStorage.removeItem(AD_BLOCK_STORAGE_KEY);
+      } catch (error) {
+        console.warn("[adBlocker] 迁移失败，继续使用原规则:", error);
+      }
+    }
     return merged;
   } catch (error) {
     console.warn("[adBlocker] 读取规则失败，回退到本地规则:", error);
@@ -145,10 +166,29 @@ export const readRules = async (): Promise<AdBlockRule[]> => {
 
 /** 写入全部站点规则 */
 export const writeRules = async (rules: AdBlockRule[]): Promise<void> => {
-  const normalized = dedupeRules(rules).slice(-MAX_AD_BLOCK_RULES);
+  const valid = rules
+    .map(normalizeRule)
+    .filter((rule): rule is AdBlockRule => !!rule);
+  const normalized = dedupeRules(valid)
+    .slice(-MAX_AD_BLOCK_RULES)
+    .map(serializeRule);
   if (!hasExtensionStorage()) {
-    window.localStorage.setItem(AD_BLOCK_STORAGE_KEY, JSON.stringify(normalized));
+    window.localStorage.setItem(
+      AD_BLOCK_STORAGE_KEY,
+      JSON.stringify(normalized),
+    );
     return;
   }
-  await chrome.storage.local.set({ [AD_BLOCK_STORAGE_KEY]: normalized });
+  // 隐藏规则保持为单行 AdBlock 文本，编辑信息独立保存，按完整规则关联。
+  const metadata: Record<string, string> = {};
+  const filters = normalized.map((block) => {
+    const [line, comment] = block.split("\n", 2);
+    if (!/^[^#]*##/.test(line) || !comment) return block;
+    metadata[line] = comment;
+    return line;
+  });
+  await chrome.storage.local.set({
+    [AD_BLOCK_STORAGE_KEY]: filters,
+    [METADATA_KEY]: metadata,
+  });
 };

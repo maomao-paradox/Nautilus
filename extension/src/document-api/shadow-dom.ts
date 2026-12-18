@@ -119,6 +119,18 @@ export function injectStyleLink(shadowRoot: ShadowRoot, href: string) {
   shadowRoot.appendChild(link);
 }
 
+/** 只在扩展的 ShadowRoot 内复用挂载点，避免命中宿主网页的同名节点。 */
+export function getModuleContainer(root: ShadowRoot, moduleId: string): HTMLElement {
+  const id = `shadow-app-${moduleId}`;
+  const existing = root.getElementById(id);
+  if (existing) return existing;
+
+  const container = document.createElement("div");
+  container.id = id;
+  container.style.cssText = "position: fixed; z-index: var(--z-index);";
+  return root.appendChild(container);
+}
+
 export const { shadowHost, shadowRoot } = getShadowContext(
   shadowHostId,
   "open",

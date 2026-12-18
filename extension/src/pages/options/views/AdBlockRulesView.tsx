@@ -1,15 +1,22 @@
 /**
  * @file src/pages/options/views/AdBlockRulesView.tsx
  * @description 广告拦截规则配置页：展示所有站点已保存的拦截规则，支持编辑拦截效果与删除。
- *   规则统一存放在 chrome.storage.local，修改后下次打开站点页面即生效。
+ *   元素规则存放在扩展存储中，请求规则由浏览器持久化并立即生效。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { filterLines } from "@/modules/adBlocker/filters";
 import {
   readRules,
   writeRules,
   type AdBlockEffect,
   type AdBlockRule,
 } from "@/modules/adBlocker/rules-storage";
+
+import {
+  addRequestRule,
+  readRequestRules,
+  removeRequestRule,
+} from "@/modules/adBlocker/request-rules";
 
 /** 拦截效果下拉选项 */
 const EFFECT_OPTIONS: { value: AdBlockEffect; label: string }[] = [
@@ -29,9 +36,12 @@ const EFFECT_LABEL: Record<AdBlockEffect, string> = {
   html: "替换为 HTML",
 };
 
-/** 规则展示用的定位描述 */
+/** 自定义 HTML 没有通用的 AdBlock 过滤语法，只展示定位信息。 */
 const describeTarget = (rule: AdBlockRule): string =>
-  rule.selector || rule.xpath || (rule.id ? `#${rule.id}` : rule.tagName);
+  filterLines(rule).join("\n") ||
+  rule.selector ||
+  rule.xpath ||
+  (rule.id ? `#${rule.id}` : rule.tagName);
 
 /** 需要填写替换内容的效果 */
 const needsValue = (effect: AdBlockEffect): boolean => effect !== "hide";
@@ -45,14 +55,49 @@ const AdBlockRulesView = () => {
   const [rules, setRules] = useState<AdBlockRule[]>([]);
   const [status, setStatus] = useState<"loading" | "ready">("loading");
   const [notice, setNotice] = useState("");
+  const [requests, setRequests] = useState<chrome.declarativeNetRequest.Rule[]>(
+    [],
+  );
+  const [target, setTarget] = useState("");
+  const [saving, setSaving] = useState(false);
+  const busy = saving || status === "loading";
+
+  /** 等浏览器确认规则更新后再刷新列表，避免误报拦截成功。 */
+  const updateRequest = async (id?: number) => {
+    if (busy) return;
+    setSaving(true);
+    try {
+      if (id === undefined) {
+        const added = await addRequestRule(target);
+        setRequests((prev) => [...prev, added]);
+        setTarget("");
+        setNotice("请求规则已生效，后续匹配的请求将被拦截");
+      } else {
+        await removeRequestRule(id);
+        setRequests((prev) => prev.filter((rule) => rule.id !== id));
+        setNotice("请求规则已删除");
+      }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "请求规则更新失败");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   /** 从扩展存储读取全部规则 */
   const loadRules = useCallback(async (): Promise<void> => {
     setStatus("loading");
     try {
-      const list = await readRules();
-      setRules(list);
-      setNotice("");
+      const [list, network] = await Promise.allSettled([
+        readRules(),
+        readRequestRules(),
+      ]);
+      if (list.status === "rejected") throw list.reason;
+      setRules(list.value);
+      if (network.status === "fulfilled") setRequests(network.value);
+      setNotice(
+        network.status === "rejected" ? "请求规则读取失败，请刷新重试" : "",
+      );
     } catch (error) {
       console.error("[options] 读取广告拦截规则失败:", error);
       setNotice("规则读取失败，请刷新重试");
@@ -114,31 +159,86 @@ const AdBlockRulesView = () => {
     <section className="options-view adblock-rules-view">
       <header className="adblock-rules__toolbar">
         <p className="adblock-rules__meta">
-          共 {rules.length} 条规则 / 覆盖 {groups.length} 个站点
+          网络请求 {requests.length} 条 / 页面元素 {rules.length} 条
         </p>
         <button
           type="button"
           className="adblock-rules__refresh"
-          disabled={status === "loading"}
+          disabled={busy}
           onClick={() => void loadRules()}
         >
           刷新
         </button>
       </header>
 
+      <form
+        className="adblock-rules__fields adblock-rules__request"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void updateRequest();
+        }}
+      >
+        <label>
+          <span>
+            全局拦截请求（含直接访问）：网域含子域名，完整网址精确匹配路径和查询参数
+          </span>
+          <input
+            aria-label="网址或网域"
+            placeholder="ads.example.com 或 https://example.com/ad.js"
+            value={target}
+            disabled={busy}
+            onChange={(event) => setTarget(event.currentTarget.value)}
+          />
+        </label>
+        <button
+          className="adblock-rules__refresh"
+          type="submit"
+          disabled={busy || !target.trim()}
+        >
+          添加拦截
+        </button>
+      </form>
       <p className="adblock-rules__notice" role="status">
         {notice}
       </p>
 
       {status === "loading" ? (
         <p className="adblock-rules__empty">正在加载规则…</p>
-      ) : groups.length === 0 ? (
+      ) : groups.length === 0 && requests.length === 0 ? (
         <div className="adblock-rules__empty">
           <strong>暂无拦截规则</strong>
-          <span>在目标页面右键选择「广告拦截（点选页面元素）」即可添加规则。</span>
+          <span>
+            在目标页面右键选择「广告拦截（点选页面元素）」即可添加规则。
+          </span>
         </div>
       ) : (
         <div className="adblock-rules__list">
+          {requests.length > 0 && (
+            <section className="adblock-rules__group">
+              <header className="adblock-rules__group-head">
+                <h3>网络请求</h3>
+                <span>{requests.length} 条</span>
+              </header>
+              {requests.map(({ id, condition: { urlFilter } }) => (
+                <article className="adblock-rules__item" key={id}>
+                  <div className="adblock-rules__item-head">
+                    <code title={urlFilter}>{urlFilter}</code>
+                    <span className="adblock-rules__tag">
+                      {urlFilter?.startsWith("||") ? "网域" : "精确网址"}
+                    </span>
+                    <button
+                      type="button"
+                      className="adblock-rules__remove"
+                      disabled={busy}
+                      onClick={() => void updateRequest(id)}
+                    >
+                      删除
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
           {groups.map((group) => (
             <section className="adblock-rules__group" key={group.hostname}>
               <header className="adblock-rules__group-head">
@@ -169,7 +269,7 @@ const AdBlockRulesView = () => {
 
                     <div className="adblock-rules__fields">
                       <label>
-                        <span>选择器</span>
+                        <span>CSS 选择器（不含域名和 ##）</span>
                         <input
                           value={rule.selector ?? ""}
                           placeholder="例如 #banner-ad"

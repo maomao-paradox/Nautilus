@@ -1,6 +1,14 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { BookOutlined, CopyOutlined, EditOutlined, FileTextOutlined, MessageOutlined, SearchOutlined, TranslationOutlined } from "@ant-design/icons";
+import {
+  BookOutlined,
+  CopyOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  MessageOutlined,
+  SearchOutlined,
+  TranslationOutlined,
+} from "@ant-design/icons";
 import { shadowRoot, toast } from "@/document-api";
 import { trackTextAction } from "@/services/achievements";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
@@ -8,7 +16,11 @@ import { loadAIConfig } from "@/service-worker/chrome-api/ai-config";
 import type { Tool, TextTool } from "@/types";
 import { generateId } from "@/utils";
 import { normalizeSidebarBrandColor } from "@/modules";
-import App, { type RangeInfo, type TextPanelActions, type TranslationPosition } from "./App";
+import App, {
+  type RangeInfo,
+  type TextPanelActions,
+  type TranslationPosition,
+} from "./App";
 import { TextareaAIControls } from "./textarea-ai";
 import panelStyles from "./views/styles/app.scss?inline";
 
@@ -26,29 +38,57 @@ interface TextFeaturesOptions {
 
 type CustomTextTool = Tool & Partial<Pick<TextTool, "handler">>;
 
-type SelectionDetails = { text: string; rect?: DOMRectReadOnly; rangeInfo?: RangeInfo };
+type SelectionDetails = {
+  text: string;
+  rect?: DOMRectReadOnly;
+  rangeInfo?: RangeInfo;
+};
 
-const trackedActions = new Set(["copy", "search", "translate", "bookmark", "replace"]);
+const trackedActions = new Set([
+  "copy",
+  "search",
+  "translate",
+  "bookmark",
+  "replace",
+]);
 
 function getXPath(node: Node): string {
   if (node.nodeType === Node.DOCUMENT_NODE) return "";
   const isText = node.nodeType === Node.TEXT_NODE;
   let index = 1;
-  for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
-    if (isText ? sibling.nodeType === Node.TEXT_NODE : sibling.nodeName === node.nodeName) index++;
+  for (
+    let sibling = node.previousSibling;
+    sibling;
+    sibling = sibling.previousSibling
+  ) {
+    if (
+      isText
+        ? sibling.nodeType === Node.TEXT_NODE
+        : sibling.nodeName === node.nodeName
+    )
+      index++;
   }
   const segment = isText ? "text()" : node.nodeName.toLowerCase();
   return `${node.parentNode ? getXPath(node.parentNode) : ""}/${segment}[${index}]`;
 }
 
-function captureSelection({ text, range, rect }: TextSelectionSnapshot): SelectionDetails {
+function captureSelection({
+  text,
+  range,
+  rect,
+}: TextSelectionSnapshot): SelectionDetails {
   const bounds = rect ?? range?.getBoundingClientRect?.();
   // 立即记录定位及 XPath；点击菜单后，浏览器选区可能已被清空。
   const snapshot: SelectionDetails = {
     text,
     rect: bounds && DOMRectReadOnly.fromRect(bounds),
   };
-  if (range && !range.collapsed && range.startContainer.getRootNode() === document && range.endContainer.getRootNode() === document) {
+  if (
+    range &&
+    !range.collapsed &&
+    range.startContainer.getRootNode() === document &&
+    range.endContainer.getRootNode() === document
+  ) {
     snapshot.rangeInfo = {
       startContainerXPath: getXPath(range.startContainer),
       startOffset: range.startOffset,
@@ -61,14 +101,21 @@ function captureSelection({ text, range, rect }: TextSelectionSnapshot): Selecti
 
 function getTranslationPosition(rect?: DOMRectReadOnly): TranslationPosition {
   const margin = 12;
-  const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-  const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+  const viewportWidth =
+    window.innerWidth || document.documentElement.clientWidth;
+  const viewportHeight =
+    window.innerHeight || document.documentElement.clientHeight;
   const panelWidth = Math.min(560, viewportWidth - margin * 2);
   const panelHeight = Math.min(320, viewportHeight - margin * 2);
   const below = (rect?.bottom ?? 0) + margin;
   const left = rect ? rect.left + rect.width / 2 - panelWidth / 2 : 100;
-  const top = rect ? (below + panelHeight + margin <= viewportHeight ? below : rect.top - panelHeight - margin) : 100;
-  const clamp = (value: number, max: number) => Math.round(Math.max(margin, Math.min(value, max)));
+  const top = rect
+    ? below + panelHeight + margin <= viewportHeight
+      ? below
+      : rect.top - panelHeight - margin
+    : 100;
+  const clamp = (value: number, max: number) =>
+    Math.round(Math.max(margin, Math.min(value, max)));
   return {
     left: clamp(left, viewportWidth - panelWidth - margin),
     top: clamp(top, viewportHeight - panelHeight - margin),
@@ -94,7 +141,7 @@ export default class TextFeatures {
       if (this.container) this.applyOptions();
       return;
     }
-    const { signal } = this.lifecycle = new AbortController();
+    const { signal } = (this.lifecycle = new AbortController());
     const mount = () => {
       if (signal.aborted || !shadowRoot || !document.body) return;
       const container = document.createElement("div");
@@ -112,15 +159,24 @@ export default class TextFeatures {
       this.applyOptions();
 
       this.root = createRoot(container);
-      this.root.render(createElement(App, { ref: (panels: TextPanelActions | null) => {
-        this.panelActions = panels;
-        if (panels && !signal.aborted) {
-          for (const action of this.pendingPanelActions.splice(0)) action(panels);
-        }
-      } }));
+      this.root.render(
+        createElement(App, {
+          ref: (panels: TextPanelActions | null) => {
+            this.panelActions = panels;
+            if (panels && !signal.aborted) {
+              for (const action of this.pendingPanelActions.splice(0))
+                action(panels);
+            }
+          },
+        }),
+      );
     };
     if (document.body) mount();
-    else document.addEventListener("DOMContentLoaded", mount, { once: true, signal });
+    else
+      document.addEventListener("DOMContentLoaded", mount, {
+        once: true,
+        signal,
+      });
   }
 
   disable(): void {
@@ -164,25 +220,85 @@ export default class TextFeatures {
     const snapshot = captureSelection(selection);
     const signal = this.lifecycle?.signal;
     const tools = new Map<string, Tool>([
-      ["copy", { id: "copy", label: "复制", icon: CopyOutlined, onClick: () => {
-        void navigator.clipboard.writeText(snapshot.text)
-          .then(() => { if (!signal?.aborted) toast.success("复制成功！"); })
-          .catch((error) => { if (!signal?.aborted) toast.error(`复制失败: ${error}`); });
-      } }],
-      ["comment", { id: "comment", label: "留言", icon: MessageOutlined, onClick: () => {
-        const { rangeInfo } = snapshot;
-        if (rangeInfo) this.withPanels((panels) => panels.showComment(snapshot.text, rangeInfo));
-      } }],
-      ["search", { id: "search", label: "搜索", icon: SearchOutlined, onClick: () => {
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(snapshot.text)}`, "_blank", "noopener,noreferrer");
-      } }],
-      ["translate", { id: "translate", label: "问AI", icon: TranslationOutlined, onClick: () => {
-        this.withPanels((panels) => void this.translate(snapshot, panels));
-      } }],
-      ["bookmark", { id: "bookmark", label: "书签", icon: BookOutlined, onClick: () => void this.saveBookmark(snapshot.text, signal) }],
-      ["replace", { id: "replace", label: "替换", icon: EditOutlined, onClick: () => {
-        this.withPanels((panels) => panels.showReplace(snapshot.text));
-      } }],
+      [
+        "copy",
+        {
+          id: "copy",
+          label: "复制",
+          icon: CopyOutlined,
+          onClick: () => {
+            void navigator.clipboard
+              .writeText(snapshot.text)
+              .then(() => {
+                if (!signal?.aborted) toast.success("复制成功！");
+              })
+              .catch((error) => {
+                if (!signal?.aborted) toast.error(`复制失败: ${error}`);
+              });
+          },
+        },
+      ],
+      [
+        "comment",
+        {
+          id: "comment",
+          label: "留言",
+          icon: MessageOutlined,
+          onClick: () => {
+            const { rangeInfo } = snapshot;
+            if (rangeInfo)
+              this.withPanels((panels) =>
+                panels.showComment(snapshot.text, rangeInfo),
+              );
+          },
+        },
+      ],
+      [
+        "search",
+        {
+          id: "search",
+          label: "搜索",
+          icon: SearchOutlined,
+          onClick: () => {
+            window.open(
+              `https://www.google.com/search?q=${encodeURIComponent(snapshot.text)}`,
+              "_blank",
+              "noopener,noreferrer",
+            );
+          },
+        },
+      ],
+      [
+        "translate",
+        {
+          id: "translate",
+          label: "问AI",
+          icon: TranslationOutlined,
+          onClick: () => {
+            this.withPanels((panels) => void this.translate(snapshot, panels));
+          },
+        },
+      ],
+      [
+        "bookmark",
+        {
+          id: "bookmark",
+          label: "书签",
+          icon: BookOutlined,
+          onClick: () => void this.saveBookmark(snapshot.text, signal),
+        },
+      ],
+      [
+        "replace",
+        {
+          id: "replace",
+          label: "替换",
+          icon: EditOutlined,
+          onClick: () => {
+            this.withPanels((panels) => panels.showReplace(snapshot.text));
+          },
+        },
+      ],
     ]);
     for (const custom of this.customTools) {
       const { handler, ...tool } = custom;
@@ -190,7 +306,9 @@ export default class TextFeatures {
       tools.set(tool.id, {
         ...original,
         ...tool,
-        onClick: handler ? () => handler(snapshot.text) : (tool.onClick ?? original?.onClick),
+        onClick: handler
+          ? () => handler(snapshot.text)
+          : (tool.onClick ?? original?.onClick),
       });
     }
     const children = Array.from(tools.values(), (tool) => ({
@@ -200,13 +318,23 @@ export default class TextFeatures {
         if (signal?.aborted) return;
         tool.onClick?.();
         if (trackedActions.has(tool.id)) {
-          void trackTextAction(tool.id).then((unlocked) => {
-            if (!signal?.aborted) unlocked.forEach((achievement) => toast.success(`成就解锁：${achievement.name}`));
-          }).catch((error) => maLogger.warn("记录文本动作失败:", error));
+          void trackTextAction(tool.id)
+            .then((unlocked) => {
+              if (!signal?.aborted)
+                unlocked.forEach((achievement) =>
+                  toast.success(`成就解锁：${achievement.name}`),
+                );
+            })
+            .catch((error) => maLogger.warn("记录文本动作失败:", error));
         }
       },
     }));
-    return { id: "text-tools", label: "文本工具", icon: FileTextOutlined, children };
+    return {
+      id: "text-tools",
+      label: "文本工具",
+      icon: FileTextOutlined,
+      children,
+    };
   }
 
   private withPanels(action: (panels: TextPanelActions) => void): void {
@@ -215,12 +343,21 @@ export default class TextFeatures {
     else this.pendingPanelActions.push(action);
   }
 
-  private async translate(snapshot: SelectionDetails, panels: TextPanelActions): Promise<void> {
+  private async translate(
+    snapshot: SelectionDetails,
+    panels: TextPanelActions,
+  ): Promise<void> {
     const signal = this.lifecycle!.signal;
     const sourceText = snapshot.text.trim();
     if (panels.shakeTranslation(sourceText)) return;
     const messageId = generateId();
-    panels.showTranslation({ messageId, sourceText, content: "正在翻译...", status: "loading", position: getTranslationPosition(snapshot.rect) });
+    panels.showTranslation({
+      messageId,
+      sourceText,
+      content: "正在翻译...",
+      status: "loading",
+      position: getTranslationPosition(snapshot.rect),
+    });
     let port: chrome.runtime.Port | undefined;
     const disconnect = () => port?.disconnect();
     try {
@@ -237,12 +374,20 @@ export default class TextFeatures {
       };
       port.onMessage.addListener((message) => {
         const payload = message.payload;
-        if (signal.aborted || (payload?.messageId && payload.messageId !== messageId)) return;
+        if (
+          signal.aborted ||
+          (payload?.messageId && payload.messageId !== messageId)
+        )
+          return;
         if (message.type === "AI_CONVERSATION_STREAM_DATA") {
           translation += payload.content;
           panels.updateTranslation(messageId, translation, "success");
         } else if (message.type === "AI_CONVERSATION_ERROR") {
-          panels.updateTranslation(messageId, `翻译失败: ${payload?.error ?? payload?.message ?? "AI 生成失败"}`, "error");
+          panels.updateTranslation(
+            messageId,
+            `翻译失败: ${payload?.error ?? payload?.message ?? "AI 生成失败"}`,
+            "error",
+          );
           close();
         } else if (message.type === "AI_CONVERSATION_COMPLETE") {
           close();
@@ -250,14 +395,23 @@ export default class TextFeatures {
       });
       port.onDisconnect.addListener(() => {
         signal.removeEventListener("abort", disconnect);
-        if (!finished && !signal.aborted) panels.updateTranslation(messageId, "翻译失败: AI 连接已断开", "error");
+        if (!finished && !signal.aborted)
+          panels.updateTranslation(
+            messageId,
+            "翻译失败: AI 连接已断开",
+            "error",
+          );
       });
-      const scope = (location.hostname.trim().toLowerCase() || location.protocol.replace(/:$/, "") || "page").replace(/[^a-z0-9.-]/g, "_");
+      const scope = (
+        location.hostname.trim().toLowerCase() ||
+        location.protocol.replace(/:$/, "") ||
+        "page"
+      ).replace(/[^a-z0-9.-]/g, "_");
       port.postMessage({
         type: "START_AI_CONVERSATION",
         payload: {
           messageId,
-          prompt: `请先将以下文本翻译成中文，并结合对话上下文附带简短的解释：\n\n${sourceText}`,
+          prompt: `请先将以下文本翻译成中文，如果是单词请附带音标，并结合对话上下文附带简短的解释：\n\n${sourceText}`,
           role: `translator_${scope}`,
           provider: config.provider,
           model: config.modelId,
@@ -268,11 +422,19 @@ export default class TextFeatures {
     } catch (error) {
       signal.removeEventListener("abort", disconnect);
       disconnect();
-      if (!signal.aborted) panels.updateTranslation(messageId, `翻译失败: ${error instanceof Error ? error.message : String(error)}`, "error");
+      if (!signal.aborted)
+        panels.updateTranslation(
+          messageId,
+          `翻译失败: ${error instanceof Error ? error.message : String(error)}`,
+          "error",
+        );
     }
   }
 
-  private async saveBookmark(text: string, signal?: AbortSignal): Promise<void> {
+  private async saveBookmark(
+    text: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
     try {
       await BookmarkStorage.saveBookmark({
         text: text.trim(),

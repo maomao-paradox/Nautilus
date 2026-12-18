@@ -5,7 +5,7 @@
   "scripts": {
     "dev:study": "vite --open /pages/study.html",
     "dev:index": "vite --open /pages/index.html",
-    "dp": "npx depcruise --output-type json src > src/deps.json && vite --open /interactive-graph.html",
+    "dp": "npx depcruise --output-type json src > src/deps.json && vite --open interactive-graph.html",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "test": "vitest run",
     "test:react": "vitest run",
@@ -20,7 +20,7 @@
     "@react-three/fiber": "^9.7.0",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/user-event": "^14.6.3",
-    "animejs": "^4.5.0",
+    "animejs": "^5.0.1",
     "antd": "5.22.6",
     "await-element": "^1.0.0",
     "crypto-js": "^4.2.0",

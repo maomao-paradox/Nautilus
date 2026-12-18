@@ -11,9 +11,7 @@ type ExtensionSettings = Record<string, unknown> & {
 const EXTENSION_SETTINGS_KEY = "extensionSettings";
 
 const normalizeSettings = (value: unknown): ExtensionSettings =>
-  value && typeof value === "object"
-    ? (value as ExtensionSettings)
-    : {};
+  value && typeof value === "object" ? (value as ExtensionSettings) : {};
 
 const DebugModeSetting = () => {
   const [debugMode, setDebugMode] = useState(false);
@@ -32,8 +30,8 @@ const DebugModeSetting = () => {
       setDebugMode(settings.debugMode === true);
       setIsLoaded(true);
       setStatus("");
-    } catch (error) {
-      maLogger.error("读取调试模式失败:", error);
+    } catch (error: any) {
+      maLogger.warn("读取调试模式失败:", error.message);
       setLoadError(true);
       setStatus("读取失败，请重试");
     }

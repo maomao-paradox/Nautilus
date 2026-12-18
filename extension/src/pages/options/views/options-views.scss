@@ -186,11 +186,13 @@
   code {
     flex: 1 1 auto;
     min-width: 0;
-    overflow: hidden;
     font-size: 11px;
     color: #cbd5e1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-height: 7em;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    user-select: text;
   }
 }
 
@@ -237,6 +239,16 @@
     color: #edfaff;
     background: rgba(3, 10, 18, 0.82);
     border: 1px solid rgba(96, 181, 239, 0.2);
+  }
+}
+
+.adblock-rules__request {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+
+  label, input {
+    min-width: 0;
+    box-sizing: border-box;
   }
 }
 

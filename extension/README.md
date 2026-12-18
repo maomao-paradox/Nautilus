@@ -324,6 +324,41 @@ await chrome.runtime.sendMessage({
 />
 ```
 
+### 元素隐藏规则格式
+
+2026-12-14
+
+修改
+
+- 隐藏规则以 `域名##CSS选择器` 单行存储和展示，编辑信息单独保存。
+
+a. 点选无 ID 元素时优先使用唯一的标签和 class 属性组合；旧规则迁移不改变定位目标。
+b. 影响文件：`src/modules/adBlocker/`、`src/pages/options/views/AdBlockRulesView.tsx`。
+
+### 广告拦截网络请求
+
+2026-12-14
+
+新增
+
+- 在广告拦截配置页添加或删除全局请求规则。
+
+a. 输入 `ads.example.com` 生成 `||ads.example.com^`，包含子域名；输入完整网址生成 `|https://example.com/ad.js|`，区分路径大小写和查询参数，忽略片段。
+b. Chrome 动态规则持久化并立即作用于后续请求，包括直接访问、脚本、图片和接口请求。
+c. 影响文件：`src/modules/adBlocker/request-rules.ts`、`src/pages/options/views/AdBlockRulesView.tsx`、`src/pages/options/layout/PanelNav.tsx`。
+
+### 广告拦截 CSS 规则
+
+2026-12-14
+
+修改
+
+- 广告拦截改用 AdGuard 元素隐藏和 CSS 注入语法
+
+a. 隐藏使用 `example.com##.ad`，图片、GIF 和文字替换使用 `example.com#$#选择器 { 声明 }`，动态元素由浏览器直接匹配。
+b. 旧规则读取时自动迁移。`! Nautilus` 注释保存编辑信息与自定义 HTML；仅 HTML 继续使用 DOM 监听和清洗替换。
+c. 影响文件：`src/modules/adBlocker/`、`test/react-adblock-rules.spec.ts`。
+
 ### 广告拦截入口与规则配置
 
 2026-12-04

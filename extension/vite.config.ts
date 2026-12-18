@@ -23,10 +23,7 @@ export default ({
   isPreview: boolean;
 }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  console.log("内容脚本:", env.VITE_CONTENT_DOMAIN.split(",").join(" | "));
   const appDomains = resolveAppDomains(env.VITE_APP_DOMAIN);
-  console.log("启用模组:", appDomains.join(" | "));
-
   const isEnvEnabled = (key: string, defaultValue = true): boolean =>
     env[key] === undefined ? defaultValue : env[key].toLowerCase() !== "false";
   const pages: ManifestPageFlags = {
@@ -35,7 +32,16 @@ export default ({
     sidepanel: isEnvEnabled("VITE_BUILD_SIDEPANEL"),
     devtools: isEnvEnabled("VITE_BUILD_DEVTOOLS"),
   };
-  console.table(pages);
+  console.table({
+    脚本: env.VITE_CONTENT_DOMAIN.split(","),
+    模组: appDomains,
+    页面: [
+      "_POPUP", // 弹窗默认启用
+      isEnvEnabled("VITE_BUILD_OPTIONS") ? "_OPTIONS" : undefined,
+      isEnvEnabled("VITE_BUILD_SIDEPANEL") ? "_SIDEPANEL" : undefined,
+      isEnvEnabled("VITE_BUILD_DEVTOOLS") ? "_DEVTOOLS" : undefined,
+    ],
+  });
 
   const isEncryptEnabled = isEnvEnabled("ENCRYPT_FILE_MAP");
   const isGenerateSourceMaps = isEnvEnabled("GENERATE_SOURCE_MAPS");
@@ -174,7 +180,7 @@ export default ({
             : undefined,
           chunkFileNames: (chunkInfo: any) => {
             // console.log(chunkInfo.name);
-            return `js/chunks/chunk-${isChunkAnonymous ? "" : "[name]-"}[hash].js`;
+            return `js/chunk-${isChunkAnonymous ? "" : "[name]-"}[hash].js`;
           },
           assetFileNames: (assetInfo: any) => {
             // console.log(assetInfo.names);
@@ -210,13 +216,13 @@ export default ({
             // console.log(entryInfo.name);
             const chunkName = entryInfo.name || "";
             if (chunkName.startsWith("content/")) {
-              return `js/content/[hash].js`;
+              return `js/content-[hash].js`;
             } else if (chunkName.startsWith("sfs/")) {
-              return `js/sfs/[hash].js`;
+              return `js/[hash].iife.js`;
             } else if (chunkName.startsWith("modules/")) {
-              return `js/modules/[hash].js`;
+              return `js/modules-[hash].js`;
             } else if (chunkName.startsWith("devtools/")) {
-              return `js/devtools/[hash].js`;
+              return `js/devtools-[hash].js`;
             } else {
               return `js/[hash].js`;
             }

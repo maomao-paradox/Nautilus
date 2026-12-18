@@ -10,6 +10,7 @@ import {
   type AchievementSnapshot,
 } from "@/services/achievements";
 import "./achievement-page.scss";
+import { cx } from "@/utils";
 
 const RARITY_LABELS = {
   discovery: "发现",
@@ -22,9 +23,7 @@ const AchievementPage: React.FC = () => {
   useEffect(() => achievements.subscribe((next) => setSnapshot(next)), []);
 
   const definitions = snapshot?.definitions ?? [];
-  const unlocked = snapshot
-    ? Object.keys(snapshot.state.unlocked).length
-    : 0;
+  const unlocked = snapshot ? Object.keys(snapshot.state.unlocked).length : 0;
 
   return (
     <TableContainer
@@ -41,7 +40,10 @@ const AchievementPage: React.FC = () => {
         </>
       }
       headRight={
-        <div className="achievement-total" aria-label={`已解锁 ${unlocked} 个成就`}>
+        <div
+          className="achievement-total"
+          aria-label={`已解锁 ${unlocked} 个成就`}
+        >
           <TrophyOutlined />
           <strong>{unlocked}</strong>
           <span>/ {definitions.length || "-"}</span>
@@ -51,14 +53,15 @@ const AchievementPage: React.FC = () => {
       <section className="achievement-list" aria-label="成就列表">
         {definitions.map((definition) => {
           const progress = snapshot?.progress[definition.id];
-          const unlockedAt = snapshot?.state.unlocked[definition.id]?.unlockedAt;
+          const unlockedAt =
+            snapshot?.state.unlocked[definition.id]?.unlockedAt;
           const isUnlocked = Boolean(unlockedAt);
           const current = progress?.current ?? 0;
           const target = progress?.target ?? 1;
 
           return (
             <article
-              className={`achievement-item${isUnlocked ? " is-unlocked" : ""}`}
+              className={cx("achievement-item", isUnlocked && "is-unlocked")}
               key={definition.id}
             >
               <div className="achievement-icon" aria-hidden="true">
@@ -70,11 +73,22 @@ const AchievementPage: React.FC = () => {
                   <span>{RARITY_LABELS[definition.rarity]}</span>
                 </div>
                 <p>{isUnlocked ? definition.description : definition.hint}</p>
-                <div className="achievement-progress" aria-label={`进度 ${current} / ${target}`}>
-                  <span style={{ width: `${Math.min(100, (current / target) * 100)}%` }} />
+                <div
+                  className="achievement-progress"
+                  aria-label={`进度 ${current} / ${target}`}
+                >
+                  <span
+                    style={{
+                      width: `${Math.min(100, (current / target) * 100)}%`,
+                    }}
+                  />
                 </div>
               </div>
-              <time dateTime={unlockedAt ? new Date(unlockedAt).toISOString() : undefined}>
+              <time
+                dateTime={
+                  unlockedAt ? new Date(unlockedAt).toISOString() : undefined
+                }
+              >
                 {isUnlocked ? "已解锁" : `${current} / ${target}`}
               </time>
             </article>

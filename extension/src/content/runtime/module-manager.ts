@@ -107,7 +107,8 @@ export const createModuleManager = (
 
     // maLogger.table(config);
     for (const [moduleName, { enabled, options }] of Object.entries(config)) {
-      if (moduleName === "textSelectionToolbar") continue;
+      // 上帝模式只接受当前 DevTools 会话控制，忽略旧版全局开关。
+      if (moduleName === "textSelectionToolbar" || moduleName === "godMode") continue;
       if (moduleName === "sidebarTools" && config.hovermenu) continue;
       if (moduleName === "hovermenu" || moduleName === "sidebarTools") {
         const hovermenu = resolveHovermenuConfig(config);

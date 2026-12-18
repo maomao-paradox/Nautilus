@@ -45,6 +45,13 @@ export const defaultModuleConfigs: ModuleConfigMap = {
     type: "sidebar",
     enabled: false,
   },
+
+  godMode: {
+    id: "godMode",
+    name: "上帝模式",
+    type: "effect",
+    enabled: false,
+  },
 };
 
 export const resolveHovermenuConfig = (config: ModuleConfigMap) => {

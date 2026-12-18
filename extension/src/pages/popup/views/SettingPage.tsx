@@ -91,7 +91,7 @@ export const SettingPage: FC<{}> = () => {
     useState<string>("");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [aiProactiveChatEnabled, setAiProactiveChatEnabledState] =
-    useState<boolean>(true);
+    useState<boolean>(false);
 
   // 保存状态重置定时器
   const saveResetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -113,7 +113,9 @@ export const SettingPage: FC<{}> = () => {
   );
 
   /** 插件配置条目列表 */
-  const pluginConfigEntries = Object.entries(pluginConfigs);
+  const pluginConfigEntries = Object.entries(pluginConfigs).filter(
+    ([key]) => key !== "godMode",
+  );
 
   /** 已启用的插件数量 */
   const enabledPluginCount = pluginConfigEntries.filter(([, app]) =>
@@ -610,6 +612,7 @@ export const SettingPage: FC<{}> = () => {
               <MASwitch
                 label="自主式AI"
                 checked={aiProactiveChatEnabled}
+                disabled
                 onChange={async (checked) => {
                   setAiProactiveChatEnabledState(checked);
                   await setAIProactiveChatEnabled(checked);

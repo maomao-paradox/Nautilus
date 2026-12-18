@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import type { CSSProperties } from "react";
+import { cx } from "@/utils";
 
 interface GlowingArrowProps {
   color?: string;
@@ -38,7 +39,7 @@ const GlowingArrow: React.FC<GlowingArrowProps> = ({
   return (
     <>
       <i
-        className={`icon ${direction}${className ? ` ${className}` : ""}`}
+        className={cx("icon", direction, className)}
         style={style}
         onClick={onClick}
         {...restProps}

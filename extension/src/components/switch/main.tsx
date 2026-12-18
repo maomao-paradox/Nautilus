@@ -1,5 +1,6 @@
 // MASwitch.tsx
 import React, { useEffect, useState } from "react";
+import { cx } from "@/utils";
 
 // 定义 Props 类型
 interface MASwitchProps {
@@ -60,12 +61,18 @@ const MASwitch: React.FC<MASwitchProps> = ({
   };
 
   return (
-    <div className={`sci-fi-switch-container ${className}`}>
+    <div className={cx("sci-fi-switch-container", className)}>
       <div className="sci-fi-switch-label">{label}</div>
       {children}
       <div
-        className={`sci-fi-switch ${checked ? "active" : ""} ${disabled ? "disabled" : ""}`}
+        className={cx(
+          "sci-fi-switch",
+          checked && "active",
+          disabled && "disabled",
+        )}
         role="switch"
+        data-checked={checked || undefined}
+        data-disabled={disabled || undefined}
         aria-label={label}
         aria-checked={checked}
         aria-disabled={disabled}

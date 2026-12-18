@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>上帝模式</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --accent: light-dark(#006d60, #62dfc3);
+        --line: color-mix(in srgb, CanvasText 16%, transparent);
+        font:
+          13px/1.6 system-ui,
+          sans-serif;
+        accent-color: var(--accent);
+      }
+      body {
+        margin: 0 auto;
+        max-width: 980px;
+        padding: 12px 18px;
+      }
+      header,
+      label {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      header {
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-size: 14px;
+      }
+      h2 {
+        color: var(--accent);
+        margin: 14px 0 6px;
+        font-size: 13px;
+      }
+      label {
+        cursor: pointer;
+        min-height: 32px;
+      }
+      label:hover {
+        color: var(--accent);
+      }
+      input {
+        margin: 0;
+        cursor: pointer;
+      }
+      input[role="switch"] {
+        appearance: none;
+        background: GrayText;
+        border-radius: 12px;
+        padding: 3px;
+        width: 32px;
+      }
+      input[role="switch"]::before {
+        content: "";
+        display: block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: Canvas;
+      }
+      input:checked[role="switch"] {
+        background: var(--accent);
+      }
+      input[role="switch"]:checked::before {
+        transform: translateX(14px);
+      }
+      output,
+      footer {
+        opacity: 0.72;
+        font-size: 12px;
+      }
+      footer {
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+        column-gap: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>
+        <label
+          ><input
+            type="checkbox"
+            role="switch"
+            id="enabled"
+            disabled
+          />上帝模式</label
+        >
+      </h1>
+      <output>当前标签页 · 未开启</output>
+    </header>
+    <h2 id="targets-title">标记元素</h2>
+    <section id="targets" aria-labelledby="targets-title"></section>
+    <h2 id="fields-title">悬停属性</h2>
+    <section id="fields" aria-labelledby="fields-title"></section>
+    <footer>
+      修改即时生效，关闭开发者工具后停止标记。取消全部属性可隐藏信息卡，不读取表单值。
+    </footer>
+    <script type="module" src="./god-mode.ts"></script>
+  </body>
+</html>

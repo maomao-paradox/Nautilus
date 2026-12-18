@@ -22,6 +22,7 @@ import {
   saveAutomationTaskSteps,
   setAutomationBackendBaseURL,
 } from "@/services/api/automation-api";
+import { cx } from "@/utils";
 
 interface LogItem {
   id: string;
@@ -408,7 +409,7 @@ const AutomationPanel: React.FC = () => {
           <p className="eyebrow">Chrome Tab Automation</p>
           <h1>真实标签页自动化</h1>
         </div>
-        <span className={`connection-pill ${isConnected ? "connected" : ""}`}>
+        <span className={cx("connection-pill", isConnected && "connected")}>
           <span className="connection-dot"></span>
           {isConnected ? "已连接" : "未连接"}
         </span>

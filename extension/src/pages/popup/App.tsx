@@ -19,6 +19,7 @@ import { useDomainState } from "./composables/useDomainState";
 import { usePopupTheme } from "./composables/usePopupTheme";
 import { usePopupMouseTrail } from "./composables/usePopupMouseTrail";
 import "./styles/app.scss";
+import { cx } from "@/utils";
 
 /**
  * Tab 配置项类型
@@ -39,33 +40,21 @@ const TABS: TabConfig[] = [
     key: "bookmarks",
     label: "笔记",
     hint: "管理片段笔记，快速回溯对应页面。",
-    icon: (
-      <StarOutlined
-        style={{ fontSize: "16px" }}
-      />
-    ),
+    icon: <StarOutlined style={{ fontSize: "16px" }} />,
     component: BookmarkPage,
   },
   {
     key: "tokens",
     label: "令牌",
     hint: "查看后端生成的动态验证码。",
-    icon: (
-      <SafetyOutlined
-        style={{ fontSize: "16px" }}
-      />
-    ),
+    icon: <SafetyOutlined style={{ fontSize: "16px" }} />,
     component: TOTPTokenPage,
   },
   {
     key: "settings",
     label: "设置",
     hint: "管理内容脚本与插件默认打开方式。",
-    icon: (
-      <SettingOutlined
-        style={{ fontSize: "16px" }}
-      />
-    ),
+    icon: <SettingOutlined style={{ fontSize: "16px" }} />,
     component: SettingPage,
   },
 ];
@@ -133,7 +122,7 @@ const App: React.FC = () => {
           {TABS.map((tab) => (
             <button
               key={tab.key}
-              className={`tab-btn ${activeTab === tab.key ? "active" : ""}`}
+              className={cx("tab-btn" ,activeTab === tab.key && "active")}
               role="tab"
               type="button"
               aria-selected={activeTab === tab.key}

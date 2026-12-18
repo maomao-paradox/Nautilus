@@ -15,7 +15,7 @@ import React from "react";
 import { createRoot, type Root } from "react-dom/client";
 import SidebarApp from "./App";
 import type { Tool, AppModule, Bookmark, FavoriteSite } from "@/types";
-import { addElementToDom, shadowRoot, injectStyles } from "@/document-api";
+import { getModuleContainer, shadowRoot, injectStyles } from "@/document-api";
 import { bus } from "@/event/bus";
 import { storage } from "@/stores";
 import { appConfigKey } from "@/config";
@@ -45,7 +45,7 @@ class SideBar implements AppModule {
   _root: Root | null = null;
   _instance: any | null = null;
   _container: HTMLElement | null = null;
-  _name: string = "sidebar";
+  readonly _name = "sidebarChat";
   isInjected: boolean = false;
   visible: boolean = false;
   isEnabled: boolean = false;
@@ -115,23 +115,15 @@ class SideBar implements AppModule {
       }
 
       // 注入聚合 SCSS（?inline 导入的字符串）
-      if (!this.stylesInjected && shadowRoot) {
+      if (!shadowRoot) throw new Error("侧边聊天栏 ShadowRoot 未就绪");
+      if (!this.stylesInjected) {
         injectStyles(shadowRoot, sidebarStyles);
         this.stylesInjected = true;
-        this.isInjected = true;
       }
 
-      // 创建 React 容器
-      if (
-        !this._container &&
-        !shadowRoot?.getElementById(`shadow-app-${this._name}`)
-      ) {
-        this._container = addElementToDom({
-          tag: "div",
-          attrs: { id: `shadow-app-${this._name}` },
-          style: "position: fixed; z-index: var(--z-index);",
-        })(shadowRoot!);
-      }
+      this._container = getModuleContainer(shadowRoot, this._name);
+
+      maLogger.log(this._container);
 
       // 设置事件监听器
       this.setupEventListeners();
@@ -144,12 +136,13 @@ class SideBar implements AppModule {
 
       // 创建 React root 并渲染 App
       const { tools, visible = this.visible } = options || {};
-      this._root = createRoot(this._container!);
+      this._root = createRoot(this._container);
       this._root.render(
         React.createElement(SidebarApp, {
           visible,
         }),
       );
+      this.isInjected = true;
     } catch (error) {
       maLogger.error("注入侧边聊天栏失败:", error);
     }

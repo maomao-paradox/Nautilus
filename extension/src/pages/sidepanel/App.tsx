@@ -16,6 +16,7 @@ import AIConversation, {
   type AIRole,
 } from "@/modules/sidebarChat/components/AIConversation";
 import "@/modules/sidebarChat/styles/miku-chat-window.scss";
+import { cx } from "@/utils";
 
 /** 侧边栏打开时暂存目标 tab 的 storage key */
 const SIDEPANEL_TAB_STORAGE_KEY = "__sidepanel_target_tab__";
@@ -325,7 +326,7 @@ const App: React.FC = () => {
             {tabs.map((tab) => (
               <button
                 key={tab.id}
-                className={`nav-tab ${currentTab === tab.id ? "active" : ""}`}
+                className={cx("nav-tab", currentTab === tab.id && "active")}
                 onClick={() => handleTabClick(tab.id)}
               >
                 {tab.id === "automation" ? (
@@ -345,7 +346,7 @@ const App: React.FC = () => {
 
       {/* 主内容区域 */}
       <main
-        className={`main-content ${currentTab === "chat" ? "is-chat-mode" : ""}`}
+        className={cx("main-content", currentTab === "chat" && "is-chat-mode")}
       >
         <TableContainer
           density="compact"

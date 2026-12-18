@@ -20,13 +20,15 @@ import {
   normalizeMoodState,
   type ProactiveMood,
 } from "@/service-worker/background/proactive-mood";
+import mikuImg from "@/assets/imgs/miku.png?url";
+import mikuAngryImg from "@/assets/imgs/miku_angry.png?url";
 
 /** 心情 → 图片路径（相对扩展根目录） */
 const MIKU_IMAGE_BY_MOOD: Record<ProactiveMood, string> = {
-  happy: "imgs/miku.png",
-  sad: "imgs/miku.png",
-  angry: "imgs/miku_angry.png",
-  frenzy: "imgs/miku_angry.png",
+  happy: mikuImg,
+  sad: mikuImg,
+  angry: mikuAngryImg,
+  frenzy: mikuAngryImg,
 };
 
 /** 默认心情 —— 未读到状态时按开心处理，避免头像闪变 */

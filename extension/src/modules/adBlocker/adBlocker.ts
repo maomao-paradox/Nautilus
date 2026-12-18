@@ -1,4 +1,5 @@
 import { getCSSSelector } from "@/document-api";
+import { applySiteRules } from "./early";
 import {
   matchesHostname,
   readRules,
@@ -8,94 +9,6 @@ import {
 } from "./rules-storage";
 
 export type { AdBlockEffect, AdBlockRule } from "./rules-storage";
-
-export const getRules = (): Promise<AdBlockRule[]> => readRules();
-
-export const saveRules = (rules: AdBlockRule[]): Promise<void> =>
-  writeRules(rules);
-
-/**
- * 当前站点已生效的规则缓存。
- * MutationObserver 回调触发频率很高，这里只读缓存，避免每次变更都访问扩展存储。
- */
-let siteRules: AdBlockRule[] = [];
-
-/** 从扩展存储加载当前站点的规则到缓存 */
-export const loadSiteRules = async (): Promise<AdBlockRule[]> => {
-  const hostname = window.location.hostname;
-  siteRules = (await readRules()).filter((rule) =>
-    matchesHostname(rule, hostname),
-  );
-  return siteRules;
-};
-
-const safeHtml = (value: string): string => {
-  const template = document.createElement("template");
-  template.innerHTML = value;
-  template.content
-    .querySelectorAll("script,iframe,object,embed,link,style")
-    .forEach((node) => node.remove());
-  template.content.querySelectorAll("*").forEach((node) => {
-    Array.from(node.attributes).forEach((attribute) => {
-      if (
-        /^on/i.test(attribute.name) ||
-        (["href", "src", "srcdoc"].includes(attribute.name) &&
-          /^javascript:/i.test(attribute.value))
-      ) {
-        node.removeAttribute(attribute.name);
-      }
-    });
-  });
-  return template.innerHTML;
-};
-
-export const applyRule = (element: HTMLElement, rule: AdBlockRule): void => {
-  const effect = rule.effect || "hide";
-  if (element === document.body || element === document.documentElement) return;
-  element.setAttribute("data-kria-ad-blocked", "true");
-  if (effect === "hide") {
-    element.style.setProperty("display", "none", "important");
-    return;
-  }
-
-  const value = rule.value || "";
-  const appliedSignature = `${effect}:${value}`;
-  if (element.dataset.kriaAdEffect === appliedSignature) return;
-  element.dataset.kriaAdEffect = appliedSignature;
-  element.style.setProperty("display", "block", "important");
-  element.style.setProperty("pointer-events", "none", "important");
-  element.replaceChildren();
-  if (effect === "text") {
-    const text = document.createElement("span");
-    text.textContent = value || "广告已拦截";
-    Object.assign(text.style, {
-      display: "block",
-      padding: "12px",
-      textAlign: "center",
-    });
-    element.appendChild(text);
-    return;
-  }
-  if (effect === "html") {
-    element.innerHTML = safeHtml(value || "<span>广告已拦截</span>");
-    return;
-  }
-  if (/^(?:https?:\/\/|data:image\/|blob:)/i.test(value)) {
-    const image = document.createElement("img");
-    image.src = value;
-    image.alt = "广告替换内容";
-    image.loading = "lazy";
-    Object.assign(image.style, {
-      display: "block",
-      width: "100%",
-      height: "auto",
-      objectFit: "contain",
-    });
-    element.appendChild(image);
-  } else {
-    element.textContent = effect === "gif" ? "GIF 地址无效" : "图片地址无效";
-  }
-};
 
 const xpathLiteral = (value: string): string => {
   if (!value.includes('"')) return `"${value}"`;
@@ -123,12 +36,23 @@ export const xpathFor = (element: Element): string => {
   return `/${parts.join("/")}`;
 };
 
+/** 仅在点选时检查唯一性，避免页面结构改变后 nth-child 指向其他内容。 */
+const pickSelector = (element: HTMLElement): string => {
+  const classes = element.getAttribute("class");
+  if (!element.id && classes?.trim() && !/[{}\r\n]|\/\*/.test(classes)) {
+    const selector = `${element.tagName}[class="${classes.replace(/["\\]/g, "\\$&")}"]`;
+    const matches = element.ownerDocument.querySelectorAll(selector);
+    if (matches.length === 1 && matches[0] === element) return selector;
+  }
+  return getCSSSelector(element);
+};
+
 export const createRule = (
   element: HTMLElement,
   effect: AdBlockEffect,
   value = "",
 ): AdBlockRule => ({
-  selector: getCSSSelector(element),
+  selector: pickSelector(element),
   xpath: xpathFor(element),
   id: element.id || undefined,
   tagName: element.tagName.toLowerCase(),
@@ -151,7 +75,7 @@ const isSameTarget = (rule: AdBlockRule, target: AdBlockRule): boolean => {
   return false;
 };
 
-/** 拦截元素：保存规则到扩展存储，并立即应用到页面 */
+/** 点选保存后立即刷新同一张样式表，不直接修改选中的元素。 */
 export const blockElement = async (
   element: HTMLElement,
   effect: AdBlockEffect = "hide",
@@ -159,44 +83,8 @@ export const blockElement = async (
 ): Promise<AdBlockRule> => {
   const rule = createRule(element, effect, value);
   const rules = (await readRules()).filter((item) => !isSameTarget(item, rule));
-  await writeRules([...rules, rule]);
-  // 同步更新当前页面缓存，避免等待下一页加载
-  siteRules = [
-    ...siteRules.filter((item) => !isSameTarget(item, rule)),
-    rule,
-  ];
-  applyRule(element, rule);
+  rules.push(rule);
+  await writeRules(rules);
+  applySiteRules(rules);
   return rule;
-};
-
-export const resolveRuleElement = (
-  rule: AdBlockRule,
-): HTMLElement | null => {
-  if (rule.id) {
-    const byId = document.getElementById(rule.id);
-    if (byId) return byId;
-  }
-  if (rule.selector) {
-    const bySelector = document.querySelector<HTMLElement>(rule.selector);
-    if (bySelector) return bySelector;
-  }
-  if (rule.xpath) {
-    const byXPath = document.evaluate(
-      rule.xpath,
-      document,
-      null,
-      XPathResult.FIRST_ORDERED_NODE_TYPE,
-      null,
-    ).singleNodeValue as HTMLElement | null;
-    if (byXPath) return byXPath;
-  }
-  return null;
-};
-
-/** 用缓存中的当前站点规则重新扫描页面 */
-export const applyRules = (): void => {
-  siteRules.forEach((rule) => {
-    const element = resolveRuleElement(rule);
-    if (element) applyRule(element, rule);
-  });
 };

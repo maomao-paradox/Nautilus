@@ -34,6 +34,7 @@ import {
   isEditableTarget,
 } from "./panel-coordinates";
 import { readRules } from "@/modules/adBlocker/rules-storage";
+import { readRequestRules } from "@/modules/adBlocker/request-rules";
 import { ACHIEVEMENT_DEFINITIONS } from "@/services/achievements/catalog";
 import { ACHIEVEMENTS_STORAGE_KEY } from "@/services/achievements/service";
 
@@ -591,24 +592,16 @@ const PanelNavShell: React.FC<PanelNavShellProps> = ({
         detail: `白名单 ${whitelistCount} / 黑名单 ${blacklistCount}`,
       };
 
-      const adBlockRules = await readRules();
-      const adBlockSites = new Set(
-        adBlockRules.map((rule) => rule.hostname),
-      ).size;
+      const [elements, requests] = await Promise.all([
+        readRules(),
+        readRequestRules().catch(() => []),
+      ]);
+      const total = elements.length + requests.length;
       next["top-left"] = {
-        status:
-          adBlockRules.length > 0
-            ? StarshipStatus.Online
-            : StarshipStatus.Standby,
-        metric: String(adBlockRules.length).padStart(2, "0"),
-        headline:
-          adBlockRules.length > 0
-            ? `已保存 ${adBlockRules.length} 条拦截规则`
-            : "尚未配置拦截规则",
-        detail:
-          adBlockRules.length > 0
-            ? `覆盖站点 ${adBlockSites} 个`
-            : "在页面右键即可添加拦截规则",
+        status: total ? StarshipStatus.Online : StarshipStatus.Standby,
+        metric: String(total).padStart(2, "0"),
+        headline: total ? `已保存 ${total} 条拦截规则` : "尚未配置拦截规则",
+        detail: `页面元素 ${elements.length} / 网络请求 ${requests.length}`,
       };
 
       // @ts-ignore

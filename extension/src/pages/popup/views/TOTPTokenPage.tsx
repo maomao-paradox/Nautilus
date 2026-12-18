@@ -24,6 +24,7 @@ import {
 } from "@/services/api/totp-api";
 import "./totp-token-page.scss";
 import { ReloadOutlined } from "@ant-design/icons";
+import { cx } from "@/utils";
 
 /**
  * 表单数据类型
@@ -62,9 +63,7 @@ const TokenCard: React.FC<TokenCardProps> = React.memo(
             <strong>{displayIssuer}</strong>
             <span>{account.accountName}</span>
           </div>
-          <div
-            className={`token-code ${!code?.code ? "token-code--empty" : ""}`}
-          >
+          <div className={cx("token-code", !code?.code && "token-code--empty")}>
             {code?.code || "------"}
           </div>
         </div>

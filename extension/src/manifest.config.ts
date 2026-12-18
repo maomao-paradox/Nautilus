@@ -81,7 +81,8 @@ export const createManifest = (pages: ManifestPageFlags) =>
           "imgs/*",
           "keytone/Piano/*.wav",
           "fonts/*",
-          "*.json",
+          // 仅公开运行时文件映射，避免打包开发用的 deps.json。
+          "file-map*.json",
         ],
         matches: ["*://*/*"],
       },

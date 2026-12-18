@@ -46,6 +46,12 @@ chrome.devtools.panels.create(
   },
 );
 
+chrome.devtools.panels.create(
+  "上帝模式",
+  "icons/favicon16.ico",
+  "pages/devtools/god-mode.html",
+);
+
 // Elements 的侧边栏
 chrome.devtools.panels.elements.createSidebarPane("Magic", function (sidebar) {
   // 侧边栏初始化

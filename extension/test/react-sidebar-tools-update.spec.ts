@@ -167,7 +167,7 @@ describe("hovermenu 存储配置迁移", () => {
 describe("模块注册与工具更新消息", () => {
   it("默认注册和环境覆盖均不包含退役模块", () => {
     expect(resolveAppDomains()).toEqual([
-      "pianoEffect", "weather", "hovermenu", "sidebarChat", "adBlocker",
+      "pianoEffect", "weather", "hovermenu", "sidebarChat", "godMode", "adBlocker",
     ]);
     expect(resolveAppDomains("floatingball, menu, textSelectionToolbar, hovermenu,mcp")).toEqual([
       "hovermenu", "mcp", "adBlocker",
