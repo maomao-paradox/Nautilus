@@ -142,12 +142,13 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
     { target: input, isIntersecting: false },
   ]);
   draw(0);
-  expect(ctx.stroke).not.toHaveBeenCalled();
+  expect(ctx.stroke).toHaveBeenCalledOnce();
   expect(ctx.fillText).not.toHaveBeenCalled();
   window.dispatchEvent(
     new MouseEvent("mousemove", { clientX: 60, clientY: 25 }),
   );
   draw(8);
+  expect(ctx.lineTo).not.toHaveBeenCalledWith(60, 25);
   expect(ctx.fillText.mock.calls.map(([text]) => text)).toContain(
     "IMG   INLINE",
   );
@@ -162,7 +163,7 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
     new MouseEvent("mousemove", { clientX: 12, clientY: 19 }),
   );
   draw(16);
-  expect(ctx.moveTo).not.toHaveBeenCalledWith(110, 20);
+  expect(ctx.moveTo).toHaveBeenCalledWith(110, 20);
   expect(ctx.moveTo).toHaveBeenCalledWith(70, 20);
   const labels = () => ctx.fillText.mock.calls.map(([text]) => text);
   expect(labels()).toContain("TEXTAREA   #comment");
@@ -178,12 +179,12 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
   draw(17);
   expect(labels()).toEqual(["X:12 Y:19", "TEXTAREA", "120×16"]);
   ctx.fillText.mockClear();
-  mode.enable({ textarea: false });
+  mode.enable({ textarea: false, image: false });
   draw(18);
   expect(labels()).toEqual(["X:12 Y:19"]);
   expect(shadowRoot!.querySelector("canvas")).toBe(canvas);
   mode.enable();
-  // 鼠标进入输入框后保留锁定信息，邻近图片不连线。
+  // 鼠标进入输入框后保留锁定信息，仅邻近图片连线。
   image.getBoundingClientRect = () => new DOMRect(10, 70, 200, 20);
   ctx.fillText.mockClear();
   window.dispatchEvent(
@@ -191,7 +192,9 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
   );
   draw(20);
   expect(labels()).toContain("TEXTAREA   #comment");
-  expect(ctx.lineTo).not.toHaveBeenCalledWith(50, 25);
+  expect(
+    ctx.lineTo.mock.calls.filter(([x, y]) => x === 50 && y === 25),
+  ).toHaveLength(1);
   image.getBoundingClientRect = () => new DOMRect(10, 20, 200, 20);
   ctx.fillText.mockClear();
   window.dispatchEvent(
@@ -203,7 +206,12 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
   // 此时图片距离约 389px，输入框距离约 455px。
   const links = () =>
     ctx.lineTo.mock.calls.filter(([x, y]) => x === 500 && y === 300);
+  expect(links()).toHaveLength(1);
+  ctx.lineTo.mockClear();
+  mode.enable({ image: false });
+  draw(25);
   expect(links()).toHaveLength(0);
+  mode.enable();
   const extra = Array.from({ length: 11 }, (_, i) => {
     const target = document.body.appendChild(document.createElement("input"));
     target.checkVisibility = () => true;

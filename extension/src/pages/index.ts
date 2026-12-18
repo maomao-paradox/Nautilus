@@ -45,6 +45,11 @@ const pages: PageLink[] = [
     description: "扩展提供的 DevTools 页面。",
     path: "devtools/xhr.html",
   },
+  {
+    title: "开发者工具-God",
+    description: "扩展提供的 DevTools 页面。",
+    path: "devtools/god-mode.html",
+  },
 ];
 
 const container = document.querySelector<HTMLElement>("#pages");

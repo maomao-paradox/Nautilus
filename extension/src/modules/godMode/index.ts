@@ -110,8 +110,6 @@ export default function createGodMode() {
               Math.max(rect.top - cursor.y, 0, cursor.y - rect.bottom),
             )
           : Infinity;
-        // 图片只在鼠标进入时展示信息，不参与周边索敌。
-        if (image && distance !== 0) continue;
         const item = { el, rect, image, distance };
         items.push(item);
         if (
@@ -124,7 +122,7 @@ export default function createGodMode() {
         )
           locked = item;
       }
-      // 只限制连线，远处输入框仍保留角框。
+      // 只限制连线，远处目标仍保留角框。
       const linked = new Set(
         items
           .filter(({ distance }) => distance > 0 && distance < 400)
@@ -138,9 +136,9 @@ export default function createGodMode() {
       for (const item of items) {
         const { rect, distance } = item;
         const active = locked === item;
-        if (item.image && !active) continue;
+        const color = item.image ? "#00e5ff" : inputColor;
         const near = Math.max(0, 1 - distance / 220);
-        ctx.strokeStyle = active ? "#39ff88" : inputColor;
+        ctx.strokeStyle = active ? "#39ff88" : color;
         ctx.lineWidth = active ? 2 : 1.5;
         ctx.globalAlpha = active ? 1 : 0.58 + 0.32 * near;
         const arm = Math.min(active ? 14 : 9, rect.width / 3, rect.height / 3);

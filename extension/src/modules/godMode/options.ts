@@ -7,7 +7,7 @@ export const elements = {
   button: "按钮",
   choice: "单选 / 复选框",
   link: "链接",
-  image: "图片（仅悬停）",
+  image: "图片",
 };
 export const attributes = {
   type: "元素类型",
