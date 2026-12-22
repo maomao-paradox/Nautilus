@@ -16,7 +16,11 @@ import {
   whenDomReady,
   toast,
 } from "@/document-api";
-import { waitForSelector } from "await-element";
+import {
+  waitForElement,
+  observeElements,
+  WaitForElementError,
+} from "await-element";
 import { Tool } from "@/types";
 import { updateSidebarTools } from "@/content/runtime/sidebar-tools";
 import { requestAI } from "@/service-worker/deepseek/ai-request";
@@ -32,6 +36,7 @@ import { flushSync } from "react-dom";
 import BookLoading from "@/components/loading/book";
 import BookLoadingStyle from "@/components/loading/book/index.scss?inline";
 import { AxiosError } from "axios";
+import { AArrowDown } from "lucide-react";
 
 function addLoadingMask(el: HTMLElement, loadingText: string = "加载中...") {
   if (!el) {
@@ -196,6 +201,10 @@ export default (ctx: AppContext, config = {}) => {
       return;
     }
 
+    // 已注入则跳过（或先移除旧的再注入）
+    const existing = shadowRoot.querySelector(".quick-login-shadow-container");
+    if (existing) return;
+
     // 1. 创建 wrapper，一开始就设好 fixed，避免布局上下文突变
     const adminButtonWrapper = createEl({
       tag: "div",
@@ -225,6 +234,7 @@ export default (ctx: AppContext, config = {}) => {
           />
         </>,
       );
+      maLogger.log("shadowRoot:", shadowRoot);
     });
 
     // 3. 渲染后再取快照，确保 byElement 位置是最新的
@@ -251,23 +261,24 @@ export default (ctx: AppContext, config = {}) => {
   featureRegistry.register(
     "radius.enrichQuickLogin",
     "管理员一键登录",
-    () => {
-      // 监听 quickLogin 事件
-      if (location.hash.match("#/login")) {
-        waitForSelector({
-          selector: "#app > div > div > div.login-card > button",
-          filter: (el) => el.dataset.testid === "auth-login-submit-button",
-          callback: (el) =>
-            enrichQuickLogin(el!, {
-              strategy: PositionStrategy.Down,
-              offset: { y: 10 },
-            }),
-          once: true,
-          maxWaitTimes: 10,
-          useMutationObserver: true,
-          timeout: 5000,
-          iframeSelector: "#app > div > div > div > wujie-app",
+    async () => {
+      if (!location.hash.match("#/login")) return;
+
+      try {
+        const [loginButton] = await waitForElement({
+          selector: "button[data-testid='auth-login-submit-button']",
+          containerSelector: "#app > div > div > div > wujie-app",
+          timeout: 5_000,
         });
+
+        enrichQuickLogin(loginButton, {
+          strategy: PositionStrategy.Down,
+          offset: { y: 10 },
+        });
+      } catch (e) {
+        if (e instanceof WaitForElementError && e.reason === "timeout") {
+          maLogger.warn("未找到登录按钮");
+        }
       }
     },
     { restartOnRouteChange: true },
@@ -370,20 +381,19 @@ export default (ctx: AppContext, config = {}) => {
   };
 
   featureRegistry.register("radius.fill-form", "AI 填充表单", async () => {
-    const controller = new AbortController();
     const inserted: HTMLElement[] = [];
     const parentSelector =
       "#app > div > div > .main-content > .main-content-wrapper > div > .data-input-content > .right-content > .right-content-body > div";
-    void waitForSelector({
+
+    const stop = observeElements({
       selector: [
         parentSelector,
         parentSelector +
           " > div.el-overlay.el-modal-dialog > div > div > .el-dialog__body",
         parentSelector + " > div:nth-child(4) > div > div > .el-dialog__body",
       ],
-      signal: controller.signal,
-      timeout: -1, //设为-1表示无限等待
-      callback: (el: HTMLElement) => {
+      timeout: -1, // 禁用超时 = 无限等待
+      callback: (el) => {
         const buttonEl =
           el.querySelector<HTMLButtonElement>(
             ".operation-buttons-wrapper > div > button:nth-child(3)",
@@ -391,99 +401,26 @@ export default (ctx: AppContext, config = {}) => {
           el.querySelector<HTMLButtonElement>(
             ".sub-form-toolbar > .el-button--primary",
           );
-        // maLogger.log("buttonEl:", buttonEl);
         const tableEl = el.querySelector<HTMLElement>(
           ".el-table__inner-wrapper",
         );
-        if (!buttonEl || !tableEl) {
-          return;
-        }
+        if (!buttonEl || !tableEl) return;
+
         const added = addElementToDom({
           el: buttonEl,
-          attrs: {
-            innerText: "填充表单",
-          },
-          eventlistener: {
-            click: handleFillForm(tableEl),
-          },
+          attrs: { innerText: "填充表单" },
+          eventlistener: { click: handleFillForm(tableEl) },
         })(buttonEl, "afterend") as HTMLElement;
+
         inserted.push(added);
       },
-    }).catch((err) => maLogger.error(err));
+    });
+
     return () => {
-      controller.abort();
-      inserted.forEach((element) => element.remove());
+      stop();
+      inserted.forEach((el) => el.remove());
     };
   });
-
-  featureRegistry.register(
-    "radius.general-config-link",
-    "通用配置入口",
-    async () => {
-      const controller = new AbortController();
-      let inserted: HTMLElement | null = null;
-      waitForSelector({
-        selector:
-          "#app > div > div > .main-content > .main-content-wrapper > div > .data-source-header > span",
-        signal: controller.signal,
-        timeout: 10000,
-        callback: (element: HTMLElement) => {
-          inserted = addElementToDom({
-            tag: "a",
-            attrs: {
-              href: "/#/datalake/config-driven-designer",
-              target: "_self",
-              innerText: "通用配置",
-            },
-            style: {
-              marginLeft: "10px",
-              color: "var(--el-color-primary)",
-              fontSize: "14px",
-            },
-          })(element, "afterend") as HTMLElement;
-        },
-      }).catch((err) => maLogger.error(err));
-      return () => {
-        controller.abort();
-        inserted?.remove();
-      };
-    },
-  );
-
-  featureRegistry.register(
-    "radius.database-view-link",
-    "数据库视图入口",
-    async () => {
-      const controller = new AbortController();
-      let inserted: HTMLElement | null = null;
-      waitForSelector({
-        selector:
-          "#app > div > div > .main-content > .main-content-wrapper > div > .search-header-wrapper > .search-header-left > span",
-        filter: (el: HTMLElement) => el.textContent === "字典配置",
-        signal: controller.signal,
-        timeout: 10000,
-        callback: (element: HTMLElement) => {
-          inserted = addElementToDom({
-            tag: "a",
-            attrs: {
-              href: "/#/dict-config/dbviewer",
-              target: "_self",
-              innerText: "数据库视图",
-            },
-            style: {
-              marginLeft: "10px",
-              color: "var(--el-color-primary)",
-              fontSize: "14px",
-            },
-          })(element, "afterend") as HTMLElement;
-        },
-      }).catch((err) => maLogger.error(err));
-      return () => {
-        controller.abort();
-        inserted?.remove();
-      };
-    },
-  );
 
   featureRegistry.register(
     "radius.legacy-import-tab",

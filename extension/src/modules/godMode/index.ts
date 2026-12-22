@@ -3,8 +3,28 @@ import { drawHud, type Target } from "./hud";
 
 import { defaults, type GodOptions, type ElementKind } from "./options";
 
-const targets = "img,input,textarea,select,button,a[href],[contenteditable]";
-function kindOf(el: Element): ElementKind | undefined {
+// 非渲染结构标签不参与全元素标记。
+const structural = new Set([
+  "HTML",
+  "HEAD",
+  "BODY",
+  "SCRIPT",
+  "STYLE",
+  "NOSCRIPT",
+  "META",
+  "LINK",
+  "TITLE",
+  "BASE",
+  "TEMPLATE",
+  "SOURCE",
+  "TRACK",
+  "PARAM",
+  "BR",
+  "WBR",
+  "MAP",
+  "AREA",
+]);
+export function kindOf(el: Element): ElementKind | undefined {
   if (el instanceof HTMLImageElement) return "image";
   if (el instanceof HTMLInputElement) {
     switch (el.type) {
@@ -19,6 +39,7 @@ function kindOf(el: Element): ElementKind | undefined {
         return "choice";
       case "range":
       case "color":
+        return "other";
       case "hidden":
         return;
       default:
@@ -29,9 +50,17 @@ function kindOf(el: Element): ElementKind | undefined {
   if (el instanceof HTMLSelectElement) return "select";
   if (el instanceof HTMLButtonElement) return "button";
   if (el.matches("a[href]")) return "link";
-  if (el instanceof HTMLElement && el.isContentEditable) return "editable";
+  if (
+    el.matches("[contenteditable]") &&
+    el instanceof HTMLElement &&
+    el.isContentEditable
+  )
+    return "editable";
+  if (structural.has(el.tagName.toUpperCase())) return;
+  return "other";
 }
 const inputColor = "#ff389d";
+const otherColor = "#a78bfa";
 
 /** 按鼠标到有限边段的距离选边，再取该边中点，而非直接比较四个中点。 */
 export function nearestEdge(rect: DOMRectReadOnly, x: number, y: number) {
@@ -110,7 +139,7 @@ export default function createGodMode() {
               Math.max(rect.top - cursor.y, 0, cursor.y - rect.bottom),
             )
           : Infinity;
-        const item = { el, rect, image, distance };
+        const item = { el, rect, image, kind, distance };
         items.push(item);
         if (
           distance <= 24 &&
@@ -134,9 +163,13 @@ export default function createGodMode() {
           .slice(0, 10),
       );
       for (const item of items) {
-        const { rect, distance } = item;
+        const { rect, distance, kind } = item;
         const active = locked === item;
-        const color = item.image ? "#00e5ff" : inputColor;
+        const color = item.image
+          ? "#00e5ff"
+          : kind === "other"
+            ? otherColor
+            : inputColor;
         const near = Math.max(0, 1 - distance / 220);
         ctx.strokeStyle = active ? "#39ff88" : color;
         ctx.lineWidth = active ? 2 : 1.5;
@@ -180,14 +213,15 @@ export default function createGodMode() {
     function track(node: Node, added: boolean) {
       if (!(node instanceof Element)) return;
       const update = (el: Element) => {
+        if (!kindOf(el)) return;
         if (added) observer.observe(el);
         else {
           observer.unobserve(el);
           visible.delete(el);
         }
       };
-      if (node.matches(targets)) update(node);
-      node.querySelectorAll(targets).forEach(update);
+      update(node);
+      node.querySelectorAll("*").forEach(update);
     }
     track(document.documentElement, true);
     const changes = new MutationObserver((records) => {
@@ -196,11 +230,12 @@ export default function createGodMode() {
         record.addedNodes.forEach((node) => track(node, true));
         if (record.type === "attributes") {
           const el = record.target as Element;
-          if (el.matches(targets)) observer.observe(el);
+          if (el.isConnected && kindOf(el)) observer.observe(el);
           else {
             observer.unobserve(el);
             visible.delete(el);
           }
+          if (!frame) frame = requestAnimationFrame(draw);
         }
       }
     });

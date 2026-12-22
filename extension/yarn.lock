@@ -2294,10 +2294,10 @@ available-typed-arrays@^1.0.7:
   dependencies:
     possible-typed-array-names "^1.0.0"
 
-await-element@^1.0.0:
-  version "1.0.0"
-  resolved "https://registry.npmjs.org/await-element/-/await-element-1.0.0.tgz"
-  integrity sha512-Nn0nAFGYwD3SDTT5pZRQ+uTeegbesnYbTVl23LJP5dU4Q4n0NUzWavi0cBWDd6ZYsOBd8Ox2oLLlSAw+oDeKtw==
+await-element@^2.0.0:
+  version "2.0.0"
+  resolved "https://registry.yarnpkg.com/await-element/-/await-element-2.0.0.tgz#37b30446dd1a9846a41f9714d6416498db2bb4ef"
+  integrity sha512-JVunkqDtsogL2ViFuLJNpGQ55ekyiAAOlESz1uvf2LJw7O3wYNL8EQJ+DxtFEblomrUJJCSOs0EJflqf3LrpLg==
 
 axios@^1.20.0:
   version "1.20.0"

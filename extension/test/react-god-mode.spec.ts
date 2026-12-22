@@ -36,6 +36,14 @@ it("面板只连接受检标签页，切换配置立即发送，关闭时断开"
   });
   await import("@/pages/devtools/god-mode");
   const toggle = document.querySelector<HTMLInputElement>("#enabled")!;
+  expect(document.querySelector("#targets label")!.textContent).toContain(
+    "Text input",
+  );
+  expect(
+    [...document.querySelectorAll("#targets label")].some((label) =>
+      label.textContent?.includes("All elements"),
+    ),
+  ).toBe(true);
   expect(connect).not.toHaveBeenCalled();
   toggle.click();
   expect(connect).toHaveBeenCalledWith(42, {
@@ -76,9 +84,31 @@ it("图片只显示文件名与尺寸，不暴露查询参数", async () => {
       el,
       rect: new DOMRect(0, 0, 40, 40),
       image: true,
+      kind: "image",
       distance: 0,
     }),
   ).toEqual(["IMG   avatar.png", "40×40", "X:0 Y:0"]);
+});
+
+it("所有元素标签属于 other 类型并显示标签名，结构标签被排除", async () => {
+  const { kindOf } = await import("@/modules/godMode");
+  const { describeTarget } = await import("@/modules/godMode/hud");
+  const div = document.createElement("div");
+  const p = document.createElement("p");
+  const span = document.createElement("span");
+  expect([div, p, span].map(kindOf)).toEqual(["other", "other", "other"]);
+  expect(kindOf(document.body)).toBeUndefined();
+  expect(kindOf(document.createElement("script"))).toBeUndefined();
+  div.id = "box";
+  expect(
+    describeTarget({
+      el: div,
+      rect: new DOMRect(0, 0, 100, 40),
+      image: false,
+      kind: "other",
+      distance: 0,
+    }),
+  ).toEqual(["DIV   #box", "100×40   X:0 Y:0"]);
 });
 
 it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠标，关闭释放画布", async () => {
@@ -132,7 +162,7 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
   const mode = createGodMode();
   mode.enable();
   mode.enable();
-  expect(observe).toHaveBeenCalledTimes(1);
+  expect(observe).toHaveBeenCalledTimes(3);
   expect(shadowRoot!.querySelector("canvas")!.style.pointerEvents).toBe("none");
   document.body.append(input);
   await Promise.resolve();
@@ -211,6 +241,22 @@ it("默认关闭，只绘制相交的目标，动态输入框加入后跟随鼠�
   mode.enable({ image: false });
   draw(25);
   expect(links()).toHaveLength(0);
+  mode.enable();
+  // 全元素默认关闭，实时开启后立即参与锁定与连线。
+  const box = document.body.appendChild(document.createElement("div"));
+  box.checkVisibility = () => true;
+  box.getBoundingClientRect = () => new DOMRect(520, 290, 20, 20);
+  intersect([{ target: box, isIntersecting: true }]);
+  ctx.lineTo.mockClear();
+  draw(26);
+  expect(links()).toHaveLength(1);
+  ctx.fillText.mockClear();
+  ctx.lineTo.mockClear();
+  mode.enable({ other: true });
+  draw(27);
+  expect(links()).toHaveLength(2);
+  expect(labels()).toContain("DIV");
+  intersect([{ target: box, isIntersecting: false }]);
   mode.enable();
   const extra = Array.from({ length: 11 }, (_, i) => {
     const target = document.body.appendChild(document.createElement("input"));

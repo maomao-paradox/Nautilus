@@ -47,7 +47,7 @@ chrome.devtools.panels.create(
 );
 
 chrome.devtools.panels.create(
-  "上帝模式",
+  "God Mode",
   "icons/favicon16.ico",
   "pages/devtools/god-mode.html",
 );

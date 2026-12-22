@@ -48,7 +48,7 @@ export const defaultModuleConfigs: ModuleConfigMap = {
 
   godMode: {
     id: "godMode",
-    name: "上帝模式",
+    name: "God Mode",
     type: "effect",
     enabled: false,
   },

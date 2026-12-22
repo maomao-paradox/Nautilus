@@ -15,20 +15,21 @@ const options = { ...defaults };
 // 连接只指向受检页面的主框架，面板销毁时由浏览器断开。
 function connect() {
   if (!enabled.checked || port) return;
-  status.value = "正在连接当前页面…";
+  status.value = "Connecting to current page…";
   const current = chrome.tabs.connect(tabId, { name: channel, frameId: 0 });
   port = current;
   current.onDisconnect.addListener(() => {
     void chrome.runtime.lastError;
     if (current !== port) return;
     port = undefined;
-    status.value = "未连接，请刷新受检网页或切换至支持的页面";
+    status.value =
+      "Disconnected. Refresh the inspected page or switch to a supported page.";
   });
   current.onMessage.addListener((ready) => {
     if (port === current)
       status.value = ready
-        ? "当前标签页 · 已开启"
-        : "模组不可用，请检查扩展配置";
+        ? "Current tab · Active"
+        : "Module unavailable. Check the extension setup.";
   });
   current.postMessage(options);
 }
@@ -63,7 +64,7 @@ enabled.onchange = () => {
   if (enabled.checked) return connect();
   port?.disconnect();
   port = undefined;
-  status.value = "当前标签页 · 未开启";
+  status.value = "Current tab · Off";
 };
 chrome.tabs.onUpdated.addListener((id, change) => {
   if (id === tabId && change.status === "complete") connect();

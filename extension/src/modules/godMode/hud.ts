@@ -1,9 +1,10 @@
-import { defaults, type GodOptions } from "./options";
+import { defaults, type ElementKind, type GodOptions } from "./options";
 
 export interface Target {
   el: Element;
   rect: DOMRect;
   image: boolean;
+  kind: ElementKind;
   distance: number;
 }
 
@@ -74,7 +75,11 @@ export function describeTarget(
   }
   const type =
     field?.type.toUpperCase() ??
-    (el.matches("button,select,a") ? el.tagName : "EDITABLE");
+    (el.matches("[contenteditable]") &&
+    el instanceof HTMLElement &&
+    el.isContentEditable
+      ? "EDITABLE"
+      : el.tagName.toUpperCase());
   return [
     [options.type && type, id].filter(Boolean).join("   "),
     name,

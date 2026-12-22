@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>上帝模式</title>
+    <title>God Mode</title>
     <style>
       :root {
         color-scheme: light dark;
@@ -84,7 +84,7 @@
       }
       section {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
         column-gap: 8px;
       }
     </style>
@@ -93,22 +93,19 @@
     <header>
       <h1>
         <label
-          ><input
-            type="checkbox"
-            role="switch"
-            id="enabled"
-            disabled
-          />上帝模式</label
+          ><input type="checkbox" role="switch" id="enabled" disabled />God
+          Mode</label
         >
       </h1>
-      <output>当前标签页 · 未开启</output>
+      <output>Current tab · Off</output>
     </header>
-    <h2 id="targets-title">标记元素</h2>
+    <h2 id="targets-title">Target elements</h2>
     <section id="targets" aria-labelledby="targets-title"></section>
-    <h2 id="fields-title">悬停属性</h2>
+    <h2 id="fields-title">Hover attributes</h2>
     <section id="fields" aria-labelledby="fields-title"></section>
     <footer>
-      修改即时生效，关闭开发者工具后停止标记。取消全部属性可隐藏信息卡，不读取表单值。
+      Changes apply instantly. Marking stops when DevTools closes. Uncheck all
+      attributes to hide the info card. Form values are never read.
     </footer>
     <script type="module" src="./god-mode.ts"></script>
   </body>

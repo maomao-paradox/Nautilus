@@ -274,7 +274,10 @@ const setupReferenceObserver = (
   const checkAndRemove = () => {
     let exists = false;
     try {
-      exists = document.contains(referenceElement);
+      exists =
+        referenceElement instanceof Element
+          ? referenceElement.isConnected
+          : document.contains(referenceElement);
     } catch {
       exists = false;
     }
