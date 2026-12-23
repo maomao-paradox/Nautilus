@@ -28,8 +28,8 @@
     "src/types/*",
     "src/pages/study-table.tsx",
     "src/service-worker/chrome-api",
-    "src/sfs/web-mcp.js",
-    "src/sfs/editComponent.ts"
+    "src/main-world/web-mcp.js",
+    "src/main-world/editComponent.ts"
   ],
   "exclude": ["node_modules", "dist", "build"]
 }

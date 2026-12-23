@@ -67,7 +67,7 @@
       // 触发扫光光点
       &::after {
         opacity: 1;
-        animation: scan-glimmer 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        animation: scan-glimmer 0.8s cubic-bezier(0.4, 0, 0.2, 1) 1 forwards;
       }
     }
 

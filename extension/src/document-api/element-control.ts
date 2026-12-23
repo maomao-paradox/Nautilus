@@ -16,6 +16,7 @@ import {
   AddElemOpts,
   InsertDomPosition,
 } from "@/types";
+import { _INJECTED_SCRIPT_KEY } from "@/main-world/injector";
 import { getSingleFileScript } from "@/utils";
 
 function getDoc(): Document {
@@ -253,8 +254,8 @@ const createScriptElement = async (
 
   const scriptSrc =
     type === "code"
-      ? (sessionStorage.setItem("--script-content--", content),
-        getSingleFileScript("inject"))
+      ? (sessionStorage.setItem(_INJECTED_SCRIPT_KEY, content),
+        getSingleFileScript("injector"))
       : content;
 
   const script = document.createElement("script");

@@ -28,7 +28,7 @@ import {
   PositionStrategy,
   createEl,
 } from "@/document-api";
-import { waitForSelector } from "await-element";
+import { observeElements } from "await-element";
 import {
   Requester,
   getFormCodeByName,
@@ -61,8 +61,8 @@ import { storage } from "@/stores";
 
 import messenger from "@/message";
 import { updateSidebarTools } from "@/content/runtime/sidebar-tools";
-import xhrRules from "@/sfs/xhr-patch/rules";
-import { injectXhrPatch } from "@/sfs/xhr-patch/xhr_message_handler";
+import xhrRules from "@/main-world/hooks/xhr-patch/rules";
+import { injectXhrPatch } from "@/main-world/hooks/xhr-patch/xhr_message_handler";
 import { createRoot } from "react-dom/client";
 import { createContentFeatureRegistry } from "./runtime/content-feature-manager";
 
@@ -208,29 +208,30 @@ const createHandleResponse =
     }
   };
 
-const removeDisabled = (): void => {
-  Array.from(["div", "button", "li", "span", "label", "input"]).forEach((s) =>
-    waitForSelector({
-      selector: s + ".is-disabled",
-      callback: (
-        el: HTMLElement & { disabled: boolean; "aria-disabled": boolean },
-      ) => {
-        el.classList.remove("is-disabled", "disabled", "disabledBtn");
-        el.disabled = false;
-        el["aria-disabled"] = false;
-        el.childNodes?.length > 0 &&
-          Array.from(el.childNodes).forEach((e) => {
-            if (
-              e instanceof Node &&
-              e.nodeName !== "#comment" &&
-              "disabled" in e
-            ) {
-              (e as any).disabled = false;
-            }
-          });
-      },
-    }),
-  );
+const removeDisabled = () => {
+  observeElements({
+    selector: ["div", "button", "li", "span", "label", "input"].map(
+      (s) => s + ".is-disabled",
+    ),
+    //@ts-ignore
+    callback: (
+      el: HTMLElement & { disabled: boolean; "aria-disabled": boolean },
+    ) => {
+      el.classList.remove("is-disabled", "disabled", "disabledBtn");
+      el.disabled = false;
+      el["aria-disabled"] = false;
+      el.childNodes?.length > 0 &&
+        Array.from(el.childNodes).forEach((e) => {
+          if (
+            e instanceof Node &&
+            e.nodeName !== "#comment" &&
+            "disabled" in e
+          ) {
+            (e as any).disabled = false;
+          }
+        });
+    },
+  });
 };
 
 const sendRequestToBack = async (
@@ -543,7 +544,7 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
    * 在顶部菜单追加自定义导航链接
    */
   featureRegistry.register("mria.appendCustomNavLinks", "增加导航链接", () => {
-    waitForSelector({
+    observeElements({
       selector: "#app > div > div.navbar > div.top-menu",
       callback: (el: HTMLElement): void => {
         getCustomNavLinks().forEach(([name, url]) => {
@@ -591,21 +592,27 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
     // 监听 quickLogin 事件
     document.addEventListener("quickLogin", messageHandlers.quickLogin);
     if (location.hash.match("#/login")) {
-      waitForSelector({
+      observeElements({
         selector: "#app > div > div.login-main > form > div.login-form-title",
-        callback: enrichQuickLogin,
-        callbackArgs: [{ strategy: "right", offset: { x: -180, y: 0 } }],
-        maxWaitTimes: 10,
+        callback: (element: HTMLElement) =>
+          enrichQuickLogin(element, {
+            strategy: PositionStrategy.Right,
+            offset: { x: -180, y: 0 },
+          }),
         useMutationObserver: true,
         timeout: 5000,
       });
+    } else {
+      observeElements({
+        selector: "#app > div > div.navbar > div.right-menu",
+        callback: (element: HTMLElement) =>
+          enrichQuickLogin(element, {
+            strategy: PositionStrategy.Left,
+            offset: { x: 113, y: 0 },
+          }),
+        timeout: 5000,
+      });
     }
-    waitForSelector({
-      selector: "#app > div > div.navbar > div.right-menu",
-      callback: enrichQuickLogin,
-      callbackArgs: [{ strategy: "left", offset: { x: 113, y: 0 } }],
-      maxWaitTimes: 10,
-    });
     return () => {
       document.removeEventListener("quickLogin", messageHandlers.quickLogin);
     };
@@ -751,10 +758,10 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
     },
 
     editComponent: () => {
-      waitForSelector({
+      observeElements({
         selector: "div#tab-first.is-active",
         filter: (el: HTMLElement) => el.textContent?.trim() !== "",
-        callback: (el: HTMLElement) => {
+        callback: () => {
           const t = document.querySelector("#jsonDisplayContainer");
           const i = document.querySelector("#injecte-script");
           t && t.remove();
@@ -763,6 +770,7 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
             file: getSingleFileScript("editComponent"),
           });
         },
+        // timeout: 5000,
       });
     },
 

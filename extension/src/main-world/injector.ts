@@ -5,10 +5,12 @@
  * @description 执行内联脚本
  */
 
+export const _INJECTED_SCRIPT_KEY = "--script-content--";
+
 (() => {
   "use strict";
-  const scriptStr = sessionStorage.getItem("--script-content--");
-  sessionStorage.removeItem("--script-content--");
+  const scriptStr = sessionStorage.getItem(_INJECTED_SCRIPT_KEY);
+  sessionStorage.removeItem(_INJECTED_SCRIPT_KEY);
   if (!scriptStr) {
     return;
   }
@@ -21,11 +23,6 @@
     crossOrigin: "anonymous",
   });
 
+  script.onload = () => script.remove();
   document.body.appendChild(script);
-
-  setTimeout(() => {
-    if (document.body.contains(script)) {
-      script.remove();
-    }
-  }, 100);
 })();

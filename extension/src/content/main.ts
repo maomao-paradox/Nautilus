@@ -9,7 +9,7 @@
 
 import { installGlobalLogger } from "@/utils";
 import { installEarlyAdBlocker } from "@/modules/adBlocker/early";
-import "@/sfs/web-mcp.js";
+import "@/main-world/web-mcp.js";
 
 type DomainConfig = {
   enabled?: boolean;

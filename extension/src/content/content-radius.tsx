@@ -36,7 +36,6 @@ import { flushSync } from "react-dom";
 import BookLoading from "@/components/loading/book";
 import BookLoadingStyle from "@/components/loading/book/index.scss?inline";
 import { AxiosError } from "axios";
-import { AArrowDown } from "lucide-react";
 
 function addLoadingMask(el: HTMLElement, loadingText: string = "加载中...") {
   if (!el) {

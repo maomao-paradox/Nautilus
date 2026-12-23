@@ -240,7 +240,7 @@ export const getAssetsAbstractPathSync = (path: string) => {
 };
 
 export const getSingleFileScript = (scriptName: string) => {
-  const scriptPath = "js/sfs/" + scriptName;
+  const scriptPath = "js/main-world/" + scriptName;
   return getAssetsAbstractPathSync(scriptPath);
 };
 

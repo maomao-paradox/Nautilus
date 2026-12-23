@@ -5,6 +5,11 @@
  */
 (() => {
   "use strict";
+
+  // 幂等性处理
+  if (document.getElementById("jsonDisplayContainer")) {
+    return;
+  }
   let formRightElement = document.querySelector(
       "#app > div > div.form-area > div.form-right",
     ),

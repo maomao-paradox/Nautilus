@@ -37,7 +37,7 @@ function generateFileMap() {
                     continue;
                 }
 
-                if (originalPath.includes('sfs/')) {
+                if (originalPath.includes('main-world/')) {
                     const originalFilePath = `js/${entryData.name}`;
                     fileMap[originalFilePath] = entryData.file;
                 }

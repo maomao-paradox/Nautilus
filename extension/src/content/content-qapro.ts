@@ -19,8 +19,8 @@ import messenger from "@/message";
 import { ExtMessage, MessageHandler } from "@/types";
 import { storage } from "@/stores";
 import { getQueryParams } from "@/utils";
-import { injectXhrPatch } from "@/sfs/xhr-patch/xhr_message_handler";
-import xhrRules from "@/sfs/xhr-patch/rules";
+import { injectXhrPatch } from "@/main-world/hooks/xhr-patch/xhr_message_handler";
+import xhrRules from "@/main-world/hooks/xhr-patch/rules";
 import { createContentFeatureRegistry } from "./runtime/content-feature-manager";
 
 const _ADMIN = "admin";

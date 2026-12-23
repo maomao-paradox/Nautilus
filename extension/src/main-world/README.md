@@ -1,8 +1,8 @@
 ---
-name: Immediately Invoked Function Expression（IIFE）
-workspace: src/sfs
-type: IIFE
-description: 立即执行的函数表达式，不依赖于其他模块或第三方库，使用纯净的js实现，除了类型定义之外，单个文件不应该引入任何外部资源。
+name: Main World（主世界脚本）
+workspace: src/main-world
+type: Main World
+description: 主世界脚本，用于在主世界执行的脚本，需要构建为 iife 格式，以确保在主世界执行时不会被其他脚本干扰。
 ---
 
 ### 新增脚本

@@ -40,7 +40,7 @@ export default ({
       isEnvEnabled("VITE_BUILD_OPTIONS") ? "_OPTIONS" : undefined,
       isEnvEnabled("VITE_BUILD_SIDEPANEL") ? "_SIDEPANEL" : undefined,
       isEnvEnabled("VITE_BUILD_DEVTOOLS") ? "_DEVTOOLS" : undefined,
-    ],
+    ].filter(Boolean),
   });
 
   const isEncryptEnabled = isEnvEnabled("ENCRYPT_FILE_MAP");
@@ -156,8 +156,8 @@ export default ({
                 ],
               }),
               ...scanFiles({
-                dirPath: "src/sfs",
-                prefix: "sfs",
+                dirPath: "src/main-world",
+                prefix: "main-world",
                 useIndexFile: true,
                 recursive: true,
               }),
@@ -217,7 +217,7 @@ export default ({
             const chunkName = entryInfo.name || "";
             if (chunkName.startsWith("content/")) {
               return `js/content-[hash].js`;
-            } else if (chunkName.startsWith("sfs/")) {
+            } else if (chunkName.startsWith("main-world/")) {
               return `js/[hash].iife.js`;
             } else if (chunkName.startsWith("modules/")) {
               return `js/modules-[hash].js`;
