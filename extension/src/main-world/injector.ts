@@ -5,13 +5,11 @@
  * @description 执行内联脚本
  */
 
-export const _INJECTED_SCRIPT_KEY = "--script-content--";
-
 (() => {
   "use strict";
+  const _INJECTED_SCRIPT_KEY = "--inject-script--";
   const scriptStr = sessionStorage.getItem(_INJECTED_SCRIPT_KEY);
-  sessionStorage.removeItem(_INJECTED_SCRIPT_KEY);
-  if (!scriptStr) {
+  if ((sessionStorage.removeItem(_INJECTED_SCRIPT_KEY), !scriptStr)) {
     return;
   }
 
