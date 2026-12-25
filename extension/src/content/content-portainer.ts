@@ -12,7 +12,7 @@ import { waitForSelector } from "await-element";
 import { injectScriptToActivateTab } from '@/document-api';
 import { Tool } from '@/types';
 import { updateSidebarTools } from "@/content/runtime/sidebar-tools";
-import { getSingleFileScript } from '@/utils';
+import { getMainWorldScript } from '@/utils';
 import { createContentFeatureRegistry } from './runtime/content-feature-manager';
 
 
@@ -113,8 +113,8 @@ const initializePortainerContent = (ctx: AppContext): (() => void) => {
     signal: controller.signal,
     timeout: 10000,
     callback: async () => {
-      await injectScriptToActivateTab({ file: getSingleFileScript('docker-portainer-button') });
-      await injectScriptToActivateTab({ file: getSingleFileScript('update-stacks') });
+      await injectScriptToActivateTab({ file: getMainWorldScript('docker-portainer-button') });
+      await injectScriptToActivateTab({ file: getMainWorldScript('update-stacks') });
       if (!controller.signal.aborted) {
         disconnectObserver = observeCodeEditorElements();
       }

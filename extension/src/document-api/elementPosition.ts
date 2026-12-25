@@ -166,7 +166,7 @@ export class ElementPositionInfo {
     if (pinned) {
       Object.assign(targetElement.style, {
         position: "fixed",
-        zIndex: String(this["z-index"] || 9999),
+        zIndex: String(this["z-index"] + 1 || 9999),
       });
     }
 

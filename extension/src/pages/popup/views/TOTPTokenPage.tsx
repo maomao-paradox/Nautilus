@@ -23,7 +23,7 @@ import {
   type TOTPCode,
 } from "@/services/api/totp-api";
 import "./totp-token-page.scss";
-import { ReloadOutlined } from "@ant-design/icons";
+import { AppstoreAddOutlined, ReloadOutlined } from "@ant-design/icons";
 import { cx } from "@/utils";
 
 /**
@@ -124,6 +124,9 @@ export const TOTPTokenPage: React.FC = () => {
     secret: "",
     otpauthUrl: "",
   });
+
+  // 用 state 而非 ref：ref 变更不会触发渲染，只能等 1s 计时器刷新时才显示表单。
+  const [showAddForm, setShowAddForm] = useState(false);
 
   // const [messageApi, messageContextHolder] = message.useMessage();
 
@@ -278,6 +281,7 @@ export const TOTPTokenPage: React.FC = () => {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "保存令牌失败");
     } finally {
+      setShowAddForm(false);
       setIsSubmitting(false);
     }
   }, [form, isSubmitting, clearStatus, resetForm, loadAccounts]);
@@ -401,121 +405,137 @@ export const TOTPTokenPage: React.FC = () => {
         </>
       }
       headRight={
-        <button
-          className="icon-btn"
-          type="button"
-          title="刷新"
-          disabled={isLoading}
-          onClick={refreshAll}
-        >
-          <ReloadOutlined style={{ fontSize: "16px" }} alt="刷新" />
-        </button>
+        <div style={{ display: "flex", gap: "10px" }}>
+          <button
+            className="icon-btn"
+            type="button"
+            title="刷新"
+            disabled={isLoading}
+            onClick={refreshAll}
+          >
+            <ReloadOutlined style={{ fontSize: "16px" }} alt="刷新" />
+          </button>
+          <button
+            className="icon-btn"
+            type="button"
+            title="添加"
+            disabled={isLoading}
+            onClick={() => setShowAddForm(!showAddForm)}
+          >
+            <AppstoreAddOutlined style={{ fontSize: "16px" }} alt="添加" />
+          </button>{" "}
+        </div>
       }
     >
-      <form
-        className="token-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitAccount();
-        }}
-      >
-        <label className="field field--wide">
-          <span>otpauth 链接</span>
-          <textarea
-            className="field--textarea"
-            value={form.otpauthUrl}
-            onChange={(e) =>
-              setForm((prev) => ({
-                ...prev,
-                otpauthUrl: e.target.value.trim(),
-              }))
-            }
-            rows={2}
-            placeholder="otpauth://totp/..."
-          />
-        </label>
-        <input
-          ref={qrInputRef}
-          className="qr-input"
-          type="file"
-          accept="image/*"
-          onChange={handleQRUpload}
-        />
-
-        <div className="form-grid">
-          <label className="field">
-            <span>账户</span>
-            <input
-              className="field--input"
-              value={form.accountName}
+      {showAddForm && (
+        <form
+          className="token-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitAccount();
+          }}
+        >
+          <label className="field field--wide">
+            <span>otpauth 链接</span>
+            <textarea
+              className="field--textarea"
+              value={form.otpauthUrl}
               onChange={(e) =>
                 setForm((prev) => ({
                   ...prev,
-                  accountName: e.target.value.trim(),
+                  otpauthUrl: e.target.value.trim(),
                 }))
               }
-              type="text"
-              autoComplete="off"
-              placeholder="name@example.com"
+              rows={2}
+              placeholder="otpauth://totp/..."
             />
           </label>
+          <input
+            ref={qrInputRef}
+            className="qr-input"
+            type="file"
+            accept="image/*"
+            onChange={handleQRUpload}
+          />
+
+          <div className="form-grid">
+            <label className="field">
+              <span>账户</span>
+              <input
+                className="field--input"
+                value={form.accountName}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    accountName: e.target.value.trim(),
+                  }))
+                }
+                type="text"
+                autoComplete="off"
+                placeholder="name@example.com"
+              />
+            </label>
+            <label className="field">
+              <span>发行方</span>
+              <input
+                className="field--input"
+                value={form.issuer}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    issuer: e.target.value.trim(),
+                  }))
+                }
+                type="text"
+                autoComplete="off"
+                placeholder="GitHub"
+              />
+            </label>
+          </div>
+
           <label className="field">
-            <span>发行方</span>
+            <span>Secret</span>
             <input
               className="field--input"
-              value={form.issuer}
+              value={form.secret}
               onChange={(e) =>
-                setForm((prev) => ({ ...prev, issuer: e.target.value.trim() }))
+                setForm((prev) => ({ ...prev, secret: e.target.value.trim() }))
               }
-              type="text"
+              type="password"
               autoComplete="off"
-              placeholder="GitHub"
+              placeholder="Base32 secret"
             />
           </label>
-        </div>
 
-        <label className="field">
-          <span>Secret</span>
-          <input
-            className="field--input"
-            value={form.secret}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, secret: e.target.value.trim() }))
-            }
-            type="password"
-            autoComplete="off"
-            placeholder="Base32 secret"
-          />
-        </label>
-
-        <div className="form-actions">
-          <button
-            className="secondary-btn"
-            type="button"
-            disabled={isScanningQR}
-            onClick={openQRPicker}
-          >
-            {isScanningQR ? "解析中" : "上传二维码"}
-          </button>
-          <span className="form-spacer"></span>
-          <button
-            className="secondary-btn"
-            type="button"
-            disabled={isLoading}
-            onClick={resetForm}
-          >
-            清空
-          </button>
-          <button
-            className="primary-btn"
-            type="button"
-            disabled={isSubmitDisabled}
-            onClick={submitAccount}
-          >
-            {isSubmitting ? "保存中" : "保存令牌"}
-          </button>
-        </div>
-      </form>
+          <div className="form-actions">
+            <button
+              className="secondary-btn"
+              type="button"
+              disabled={isScanningQR}
+              onClick={openQRPicker}
+            >
+              {isScanningQR ? "解析中" : "上传二维码"}
+            </button>
+            <span className="form-spacer"></span>
+            <button
+              className="secondary-btn"
+              type="button"
+              disabled={isLoading}
+              onClick={resetForm}
+            >
+              清空
+            </button>
+            <button
+              className="primary-btn"
+              type="button"
+              disabled={isSubmitDisabled}
+              onClick={submitAccount}
+            >
+              {isSubmitting ? "保存中" : "保存令牌"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {errorMessage && (
         <div className="notice notice--error">{errorMessage}</div>

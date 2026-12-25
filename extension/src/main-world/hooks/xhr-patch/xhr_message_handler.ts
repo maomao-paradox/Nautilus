@@ -12,7 +12,7 @@ import { storage } from '@/stores';
 import  messenger  from '@/message';
 import { injectScriptToActivateTab } from '@/document-api';
 import { sendMessageToPage, listenForPageMessages } from '@/message/content-page';
-import { getSingleFileScript } from '@/utils';
+import { getMainWorldScript } from '@/utils';
 
 /**
  * XHR 消息中转站 - 用于 处理 sidepanel和页面的通信
@@ -189,5 +189,5 @@ export function injectXhrPatch(defaultRules: XhrRulesMap) {
   listenForPageMessages();
 
   // 注入XHR补丁脚本
-  injectScriptToActivateTab({file: getSingleFileScript('xhr-patch')});
+  injectScriptToActivateTab({file: getMainWorldScript('hooks/xhr-patch')});
 }

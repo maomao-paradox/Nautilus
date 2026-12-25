@@ -7,7 +7,7 @@
  * @date 2026-02-05T02:38:01.694Z
  */
 import {
-  getSingleFileScript,
+  getMainWorldScript,
   getQueryParams,
   parseCSV,
   base64ToBlob,
@@ -65,6 +65,8 @@ import xhrRules from "@/main-world/hooks/xhr-patch/rules";
 import { injectXhrPatch } from "@/main-world/hooks/xhr-patch/xhr_message_handler";
 import { createRoot } from "react-dom/client";
 import { createContentFeatureRegistry } from "./runtime/content-feature-manager";
+import LoginDialog from "@/components/LoginDialog";
+import loginDialogStyle from "@/components/login-dialog.scss?inline";
 
 export const tools: Tool[] = [
   {
@@ -207,32 +209,6 @@ const createHandleResponse =
       throw new Error(msg as string);
     }
   };
-
-const removeDisabled = () => {
-  observeElements({
-    selector: ["div", "button", "li", "span", "label", "input"].map(
-      (s) => s + ".is-disabled",
-    ),
-    //@ts-ignore
-    callback: (
-      el: HTMLElement & { disabled: boolean; "aria-disabled": boolean },
-    ) => {
-      el.classList.remove("is-disabled", "disabled", "disabledBtn");
-      el.disabled = false;
-      el["aria-disabled"] = false;
-      el.childNodes?.length > 0 &&
-        Array.from(el.childNodes).forEach((e) => {
-          if (
-            e instanceof Node &&
-            e.nodeName !== "#comment" &&
-            "disabled" in e
-          ) {
-            (e as any).disabled = false;
-          }
-        });
-    },
-  });
-};
 
 const sendRequestToBack = async (
   requests: any,
@@ -447,18 +423,24 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
     storage.page.local.set(key, pageContext[key] || {});
   };
 
-  const quickLogin = async (username: string, password: string) => {
-    if (!username || !password) {
-      ctx.message.error("用户名或密码不能为空");
+  const quickLogin = async (credentials: {
+    username: string;
+    password: string;
+  }) => {
+    let { username, password } = credentials;
+    if (!username) {
+      ctx.message.error("用户名不能为空");
       return;
+    }
+    if (!password) {
+      password = username === "mpadmin" ? "admin123" : "123456";
     }
     try {
       await handleRequest(userLogout);
+      maLogger.log("password", password, btoa(password));
       const userInfo = await handleRequest(userLogin, {
         username,
-        password: btoa(
-          password || username === "mpadmin" ? "admin123" : "123456",
-        ),
+        password: btoa(password),
       }).then((res) => handleResponse(res as Response<any>));
       storage.page.local.set("Manteia-UserInfo", JSON.stringify(userInfo));
       document.cookie = "Manteia-token=" + userInfo["access_token"];
@@ -472,6 +454,32 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
   /**
    * 在指定元素旁挂载 QuickLogin Vue 组件到 Shadow DOM
    */
+  const openLoginDialog = () => {
+    const shadowRoot = ctx.gmod("__SHADOW_DOM");
+    if (!shadowRoot) {
+      maLogger.error("Shadow DOM 不存在");
+      return;
+    }
+    let loginDialogContainer = shadowRoot.getElementById(
+      "login-dialog-container",
+    );
+    if (loginDialogContainer) {
+      loginDialogContainer.remove();
+    }
+    loginDialogContainer = createEl({
+      tag: "div#login-dialog-container",
+    });
+
+    shadowRoot.appendChild(loginDialogContainer);
+    const root = createRoot(loginDialogContainer);
+    root.render(
+      <>
+        <style>{loginDialogStyle}</style>
+        <LoginDialog onLogin={quickLogin} />
+      </>,
+    );
+  };
+
   const enrichQuickLogin = (
     byElement: HTMLElement,
     position: {
@@ -544,7 +552,7 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
    * 在顶部菜单追加自定义导航链接
    */
   featureRegistry.register("mria.appendCustomNavLinks", "增加导航链接", () => {
-    observeElements({
+    const stop = observeElements({
       selector: "#app > div > div.navbar > div.top-menu",
       callback: (el: HTMLElement): void => {
         getCustomNavLinks().forEach(([name, url]) => {
@@ -559,6 +567,7 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
       },
       maxWaitTimes: 10,
     });
+    return stop;
   });
 
   /**
@@ -580,19 +589,12 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
     });
   };
 
-  /**
-   * 获取表单库的 ElInputSearch 组件配置
-   */
-  const getFormSearchComponentConfig = () => ({
-    placeholder: "请输入表单名称进行检索",
-    handleInput: handleFormSearchInput,
-  });
-
   featureRegistry.register("mria.enrichQuickLogin", "MRIA 快速登录", () => {
     // 监听 quickLogin 事件
     document.addEventListener("quickLogin", messageHandlers.quickLogin);
+    let stop;
     if (location.hash.match("#/login")) {
-      observeElements({
+      stop = observeElements({
         selector: "#app > div > div.login-main > form > div.login-form-title",
         callback: (element: HTMLElement) =>
           enrichQuickLogin(element, {
@@ -603,17 +605,33 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
         timeout: 5000,
       });
     } else {
-      observeElements({
-        selector: "#app > div > div.navbar > div.right-menu",
-        callback: (element: HTMLElement) =>
-          enrichQuickLogin(element, {
-            strategy: PositionStrategy.Left,
-            offset: { x: 113, y: 0 },
-          }),
-        timeout: 5000,
+      stop = observeElements({
+        selector:
+          "#app .navbar > .right-menu .avatar-wrapper.el-dropdown-selfdefine",
+        callback: (element: HTMLElement) => {
+          const ariaControls = element.getAttribute("aria-controls")!;
+          const dropdown = document.getElementById(ariaControls);
+          if (ariaControls && dropdown) {
+            const clonedEl = cloneEl(dropdown.children[0] as HTMLElement, {
+              deep: true,
+            });
+
+            clonedEl.innerText = "切换账号";
+            clonedEl.style.color = `var(--nautilus-main-color, ${clonedEl.style.color})`;
+            clonedEl.onclick = openLoginDialog;
+            dropdown.prepend(clonedEl);
+          }
+        },
+        // enrichQuickLogin(element, {
+        //   strategy: PositionStrategy.Left,
+        //   offset: { x: 113, y: 0 },
+        // }),
+        useMutationObserver: true,
+        once: true,
       });
     }
     return () => {
+      stop?.();
       document.removeEventListener("quickLogin", messageHandlers.quickLogin);
     };
   });
@@ -767,7 +785,7 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
           t && t.remove();
           i && i.remove();
           injectScriptToActivateTab({
-            file: getSingleFileScript("editComponent"),
+            file: getMainWorldScript("editComponent"),
           });
         },
         // timeout: 5000,
@@ -833,9 +851,32 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
     }
   };
 
-  featureRegistry.register("mria.removeDisabled", "解除元素禁用状态", () =>
-    whenDomReady(removeDisabled),
-  );
+  featureRegistry.register("mria.removeDisabled", "解除元素禁用状态", () => {
+    const stop = observeElements({
+      selector: ["div", "button", "li", "span", "label", "input"].map(
+        (s) => s + ".is-disabled",
+      ),
+      //@ts-ignore
+      callback: (
+        el: HTMLElement & { disabled: boolean; "aria-disabled": boolean },
+      ) => {
+        el.classList.remove("is-disabled", "disabled", "disabledBtn");
+        el.disabled = false;
+        el["aria-disabled"] = false;
+        el.childNodes?.length > 0 &&
+          Array.from(el.childNodes).forEach((e) => {
+            if (
+              e instanceof Node &&
+              e.nodeName !== "#comment" &&
+              "disabled" in e
+            ) {
+              (e as any).disabled = false;
+            }
+          });
+      },
+    });
+    return stop;
+  });
 
   featureRegistry.register("mria.xhrPatch", "XHR补丁注入", () =>
     whenDomReady(() => injectXhrPatch(xhrRules["mria"])),

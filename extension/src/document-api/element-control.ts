@@ -16,7 +16,7 @@ import {
   AddElemOpts,
   InsertDomPosition,
 } from "@/types";
-import { getSingleFileScript } from "@/utils";
+import { getMainWorldScript } from "@/utils";
 
 function getDoc(): Document {
   if (typeof document === "undefined") {
@@ -94,22 +94,94 @@ export function setElEventListeners(
   }
 }
 
+// ── tag 选择器解析 ────────────────────────────────────────
+interface ParsedTagSelector {
+  tagName: string;
+  id: string | null;
+  classes: string[];
+}
+
+/**
+ * 解析 "div#myId.class1.class2" 形式的 tag 字符串。
+ * - 标签名：必须以字母开头（HTML 标签名规范）
+ * - id：最多一个，以 # 开头，需符合 id 命名（简单起见匹配 [^.#]+）
+ * - class：多个，以 . 开头
+ * 返回 null 表示格式非法。
+ */
+function parseTagSelector(selector: string): ParsedTagSelector | null {
+  if (!selector || typeof selector !== "string") return null;
+
+  // 去掉首尾空白
+  const s = selector.trim();
+  if (!s) return null;
+
+  // 标签名：从开头匹配字母/数字（HTML 自定义元素可含 -，这里放宽为 [a-zA-Z][\w-]*）
+  const tagMatch = s.match(/^([a-zA-Z][\w-]*)/);
+  if (!tagMatch) return null;
+  const tagName = tagMatch[1];
+
+  // 剩余部分解析 #id 和 .class
+  let rest = s.slice(tagName.length);
+  let id: string | null = null;
+  const classes: string[] = [];
+
+  // 逐段解析：遇到 # 或 .
+  while (rest.length > 0) {
+    const char = rest[0];
+    if (char === "#") {
+      // id 段：取到下一个 . 或 # 或结尾
+      const idMatch = rest.match(/^#([^.#]+)/);
+      if (!idMatch) return null;
+      // 只允许一个 id；若重复出现，后出现的覆盖或报错——这里选择后覆盖
+      id = idMatch[1];
+      rest = rest.slice(idMatch[0].length);
+    } else if (char === ".") {
+      const classMatch = rest.match(/^\.([^.#]+)/);
+      if (!classMatch) return null;
+      classes.push(classMatch[1]);
+      rest = rest.slice(classMatch[0].length);
+    } else {
+      // 出现无法识别的字符
+      return null;
+    }
+  }
+
+  return { tagName, id, classes };
+}
+
 export function createEl(options: Omit<CreateElemOpts, "el">): HTMLElement {
   const { tag, attrs, style, eventlistener, children } = options;
 
   let newEl: HTMLElement | undefined;
+  let parsed: ParsedTagSelector | null = null;
+
   if (typeof tag === "string") {
-    newEl = document.createElement(tag) as HTMLElement;
+    parsed = parseTagSelector(tag);
+    if (!parsed) {
+      throw new Error(`createEl error: "${tag}" is not a valid tag selector`);
+    }
+
+    newEl = document.createElement(parsed.tagName) as HTMLElement;
+
+    if (parsed.id) {
+      newEl.id = parsed.id;
+    }
+    if (parsed.classes.length > 0) {
+      newEl.classList.add(...parsed.classes);
+    }
   }
+
   if (!newEl) {
     throw new Error(`createEl error: ${tag} is not a valid tag string`);
   }
 
-  if (tag === "button") {
+  if (parsed?.tagName === "button") {
     (newEl as HTMLButtonElement).type = "button";
   }
+
+  // attrs 应用：class/className 与已有 class 合并去重；其余属性正常设置
   if (attrs) {
-    setElAttributes(newEl, attrs);
+    applyAttrsWithClassMerge(newEl, attrs);
   }
   if (style) {
     setElStyle(newEl, style);
@@ -119,11 +191,58 @@ export function createEl(options: Omit<CreateElemOpts, "el">): HTMLElement {
   }
   if (children && Array.isArray(children) && children.length > 0) {
     children.forEach((child) => {
-      newEl.appendChild(child instanceof HTMLElement ? child : createEl(child));
+      newEl!.appendChild(
+        child instanceof HTMLElement ? child : createEl(child),
+      );
     });
   }
 
   return newEl;
+}
+
+// ── attrs 应用：class 去重合并 ─────────────────────────────
+/**
+ * 应用 attrs，但对 class / className 做「合并去重」：
+ * - 已有 class（来自 tag 选择器）保留
+ * - attrs 中的 class / className 追加，重复的忽略
+ * - 其他属性照常通过 setElAttributes 设置
+ */
+function applyAttrsWithClassMerge(
+  el: HTMLElement,
+  attrs: Record<string, any>,
+): void {
+  // 拆出 class / className，避免它们被 setElAttributes 直接覆盖
+  const { class: clsA, className: clsB, ...restAttrs } = attrs;
+
+  // 合并 class 字符串（可能是数组、字符串、空格分隔）
+  const extraClass = normalizeClass(clsA ?? clsB);
+  if (extraClass.length > 0) {
+    // classList.add 会自动去重（已存在的不会重复添加）
+    el.classList.add(...extraClass);
+  }
+
+  // 其余属性走原有逻辑
+  if (Object.keys(restAttrs).length > 0) {
+    setElAttributes(el, restAttrs);
+  }
+}
+
+/**
+ * 把 class 值归一化为 class 名数组。
+ * 支持：字符串 "a b c"、数组 ["a","b"]、以及 undefined/null。
+ */
+function normalizeClass(value: unknown): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value
+      .filter((v): v is string => typeof v === "string")
+      .flatMap((v) => v.split(/\s+/))
+      .filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value.split(/\s+/).filter(Boolean);
+  }
+  return [];
 }
 
 export function cloneEl(el: HTMLElement, options: CloneElemOpts): HTMLElement {
@@ -254,7 +373,7 @@ const createScriptElement = async (
   const scriptSrc =
     type === "code"
       ? (sessionStorage.setItem("--inject-script--", content),
-        getSingleFileScript("injector"))
+        getMainWorldScript("injector"))
       : content;
 
   const script = document.createElement("script");

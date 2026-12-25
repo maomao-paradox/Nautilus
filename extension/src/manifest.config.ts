@@ -20,18 +20,17 @@ export const createManifest = (pages: ManifestPageFlags) =>
     key: "ZXh0ZW5zaW9uX2RlZmF1bHRfcHVibGljX2tleQ==",
 
     icons: {
-      16: "imgs/favicon16.ico" as never,
-      48: "imgs/favicon48.ico" as never,
-      128: "imgs/favicon128.ico" as never,
+      16: "imgs/favicon.png" as never,
+      48: "imgs/favicon.png" as never,
+      128: "imgs/favicon.png" as never,
     },
 
     action: {
       default_title: "配置项",
       ...(pages.popup ? { default_popup: "pages/popup.html" as never } : {}),
       default_icon: {
-        16: "imgs/favicon16.ico" as never,
-        48: "imgs/favicon48.ico" as never,
-        128: "imgs/favicon128.ico" as never,
+        16: "imgs/favicon.png" as never,
+        48: "imgs/favicon.png" as never,
       },
     },
     commands: {

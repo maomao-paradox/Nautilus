@@ -199,6 +199,7 @@ export default class TextFeatures {
     if (this.selectionStyle) {
       // 选区和 textarea 圆点都在网页中，不继承轮盘 Shadow DOM 容器的变量。
       this.selectionStyle.textContent = `
+        :root { --nautilus-main-color: ${color}; }
         ::selection { background: transparent; color: ${color}; text-decoration: underline wavy ${color}; text-underline-offset: 4px; }
         .textarea-ai-dot { --sidebar-brand-color: ${color}; }
       `;

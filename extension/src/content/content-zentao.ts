@@ -11,7 +11,7 @@ import { injectScriptToActivateTab } from "@/document-api";
 import messenger from "@/message";
 import { waitForSelector } from "await-element";
 import { ExtMessage } from "@/types";
-import { getSingleFileScript } from "@/utils";
+import { getMainWorldScript } from "@/utils";
 import { sendMessageToBackground } from "@/message/message";
 import { createContentFeatureRegistry } from "./runtime/content-feature-manager";
 
@@ -305,7 +305,7 @@ export default (ctx: AppContext, config = {}) => {
         useMutationObserver: true,
         initCallback: () =>
           injectScriptToActivateTab({
-            file: getSingleFileScript("zentao-content-replace"),
+            file: getMainWorldScript("zentao-content-replace"),
           }),
         callback: (el: HTMLElement) => {
           const newEl = document.createElement("zentao-content-replace");

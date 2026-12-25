@@ -2294,10 +2294,10 @@ available-typed-arrays@^1.0.7:
   dependencies:
     possible-typed-array-names "^1.0.0"
 
-await-element@^2.0.0:
-  version "2.0.0"
-  resolved "https://registry.yarnpkg.com/await-element/-/await-element-2.0.0.tgz#37b30446dd1a9846a41f9714d6416498db2bb4ef"
-  integrity sha512-JVunkqDtsogL2ViFuLJNpGQ55ekyiAAOlESz1uvf2LJw7O3wYNL8EQJ+DxtFEblomrUJJCSOs0EJflqf3LrpLg==
+await-element@^2.0.1:
+  version "2.0.1"
+  resolved "https://registry.yarnpkg.com/await-element/-/await-element-2.0.1.tgz#ceeb07233a18ffa395234d7ba98d533f665f7784"
+  integrity sha512-5Sa6CEkm4V/WyJf2t2f4Sl9HivRXDfhtWTRnS7pNk2S++UiUL1Ul0oOewVfHrLC3o1hP48WliiTapTWAAOV8bA==
 
 axios@^1.20.0:
   version "1.20.0"

@@ -22,7 +22,7 @@
     "@testing-library/user-event": "^14.6.3",
     "animejs": "^5.0.1",
     "antd": "5.22.6",
-    "await-element": "^2.0.0",
+    "await-element": "^2.0.1",
     "crypto-js": "^4.2.0",
     "cytoscape": "^3.34.4",
     "d3": "^7.9.0",

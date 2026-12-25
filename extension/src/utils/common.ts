@@ -239,7 +239,7 @@ export const getAssetsAbstractPathSync = (path: string) => {
   }
 };
 
-export const getSingleFileScript = (scriptName: string) => {
+export const getMainWorldScript = (scriptName: string) => {
   const scriptPath = "js/main-world/" + scriptName;
   return getAssetsAbstractPathSync(scriptPath);
 };

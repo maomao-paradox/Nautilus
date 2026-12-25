@@ -7,16 +7,30 @@
  * @date 2026-02-05T02:38:01.698Z
  */
 
-import { createRoot } from "react-dom/client";
+import { createRoot, type Root } from "react-dom/client";
 import Toast, { ToastType } from "@/components/toast/main";
 
 let toastContainer: HTMLDivElement | null = null;
-let toastRoot: any = null;
+let toastRoot: Root | null = null;
+let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
 
 interface ToastOptions {
   appendTo?: HTMLElement;
   duration?: number;
   onClose?: () => void;
+}
+
+// 仅清理当前 Toast；传入 expected 时避免旧定时器误清理新提示。
+function clearCurrent(expected?: HTMLDivElement) {
+  if (expected && toastContainer !== expected) return;
+  if (cleanupTimer !== undefined) {
+    clearTimeout(cleanupTimer);
+    cleanupTimer = undefined;
+  }
+  toastRoot?.unmount();
+  toastRoot = null;
+  toastContainer?.remove();
+  toastContainer = null;
 }
 
 export const toast = {
@@ -29,18 +43,14 @@ export const toast = {
     type: ToastType;
     options?: ToastOptions;
   }) => {
-    // 清理旧 Toast
-    if (toastContainer) {
-      toastRoot?.unmount();
-      options?.appendTo?.removeChild(toastContainer);
-      toastContainer = null;
-      toastRoot = null;
-    }
+    // 清理旧 Toast 及其尚未执行的延迟清理任务
+    clearCurrent();
 
-    toastContainer = document.createElement("div");
-    options?.appendTo?.appendChild(toastContainer);
+    const container = document.createElement("div");
+    toastContainer = container;
+    options?.appendTo?.appendChild(container);
 
-    toastRoot = createRoot(toastContainer);
+    toastRoot = createRoot(container);
     toastRoot.render(
       <Toast
         message={message}
@@ -49,13 +59,11 @@ export const toast = {
         duration={options?.duration}
         onClose={() => {
           options?.onClose?.();
-          setTimeout(() => {
-            if (toastContainer) {
-              toastRoot?.unmount();
-              options?.appendTo?.removeChild(toastContainer);
-              toastContainer = null;
-              toastRoot = null;
-            }
+          // 已被新提示替换时，不再影响当前提示
+          if (toastContainer !== container) return;
+          cleanupTimer = setTimeout(() => {
+            cleanupTimer = undefined;
+            clearCurrent(container);
           }, 300);
         }}
       />,

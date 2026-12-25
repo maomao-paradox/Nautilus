@@ -108,38 +108,39 @@ const App: React.FC = () => {
                 <span className="status-dot"></span>
                 <span>{isDomainDisabled ? "停用" : "可用"}</span>
               </div>
-              <span className="header-version">v1.0.0</span>
+              <span className="header-version">v1.0.2</span>
             </div>
           </div>
         </header>
-
-        {/* Tab 导航 */}
-        <nav
-          className="tab-navigation"
-          aria-label="Popup navigation"
-          role="tablist"
-        >
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              className={cx("tab-btn" ,activeTab === tab.key && "active")}
-              role="tab"
-              type="button"
-              aria-selected={activeTab === tab.key}
-              title={tab.label}
-              onClick={() => setActiveTab(tab.key)}
-            >
-              <span className="tab-icon" data-hover={tab.label}>
-                {tab.icon}
-              </span>
-
-              <span className="tab-label">{tab.label}</span>
-            </button>
-          ))}
-        </nav>
-
         {/* 内容区 */}
         <main className="popup-content">
+          {/* Tab 导航 */}
+          <nav
+            className="tab-navigation"
+            aria-label="Popup navigation"
+            role="tablist"
+          >
+            <div className="tab-navigation-wrapper">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  className={cx("tab-btn", activeTab === tab.key && "active")}
+                  role="tab"
+                  type="button"
+                  aria-selected={activeTab === tab.key}
+                  title={tab.label}
+                  onClick={() => setActiveTab(tab.key)}
+                >
+                  <span className="tab-icon" data-hover={tab.label}>
+                    {tab.icon}
+                  </span>
+
+                  <span className="tab-label">{tab.label}</span>
+                </button>
+              ))}
+            </div>
+          </nav>
+
           <div key={activeTab} className="tab-content-enter">
             <CurrentComponent />
           </div>

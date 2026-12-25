@@ -12,7 +12,7 @@ interface UserInfo {
 
 export interface QuickLoginProps {
   userList?: Record<string, UserInfo>;
-  onLogin?: (username: string, password: string) => void;
+  onLogin?: (credentials: { username: string; password: string }) => void;
   customClass?: string;
 }
 
@@ -43,7 +43,7 @@ const QuickLogin: React.FC<QuickLoginProps> = ({
     if (user) {
       // 调用传入的回调
       if (onLogin && typeof onLogin === "function") {
-        onLogin(username, user.password);
+        onLogin({ username, password: user.password });
       } else {
         // 默认使用 chrome.runtime.sendMessage
         chrome.runtime.sendMessage(

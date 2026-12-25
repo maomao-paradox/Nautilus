@@ -158,10 +158,19 @@
 }
 
 .tab-navigation {
+  position: absolute;
+  background: transparent;
+  left: 14px;
+  right: 12px;
+  width: auto;
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+.tab-navigation-wrapper {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin: 8px 12px 0;
   padding: 4px;
   border: 1px solid var(--popup-border);
   border-radius: var(--popup-radius-md);
@@ -277,14 +286,17 @@
 
 .popup-content {
   flex: 1;
-  padding: 12px 12px 0 14px;
+  padding: 6px 12px;
   height: 100%;
+  width: 100%;
   overflow-y: auto;
   scrollbar-width: none;
+  box-sizing: border-box; // 关键：让 width:100% 包含 padding
 }
 
 .tab-content-enter {
-  margin-bottom: 10px;
+  z-index: 1;
+  margin: 42px 0 10px;
   animation: tabFadeIn 0.2s ease-out;
 }
 

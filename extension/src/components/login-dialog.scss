@@ -1,0 +1,160 @@
+/* 触发弹窗的按钮样式（演示用） */
+.open-button {
+  background: #1677ff;
+  color: white;
+  border: none;
+  padding: 12px 32px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(22, 119, 255, 0.25);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.open-button:hover {
+  background: #0e62e0;
+  box-shadow: 0 6px 16px rgba(22, 119, 255, 0.35);
+}
+
+/* 遮罩层：覆盖全屏，半透明，使用 flex 居中弹窗 */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2147483647;
+  padding: 16px;
+}
+
+/* 弹窗卡片 */
+.modal-container {
+  background: #fff;
+  width: 100%;
+  max-width: 400px;
+  border-radius: 16px;
+  box-shadow:
+    0 20px 35px -8px rgba(0, 0, 0, 0.2),
+    0 10px 15px -6px rgba(0, 0, 0, 0.1);
+  padding: 28px 24px 24px;
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* 弹窗头部：标题 + 关闭按钮 */
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.modal-header h2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 0;
+}
+.close-button {
+  background: transparent;
+  border: none;
+  font-size: 24px;
+  line-height: 1;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.close-button:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+/* 表单字段 */
+.input-group {
+  margin-bottom: 18px;
+}
+.input-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 6px;
+}
+.input-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 15px;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+  outline: none;
+}
+.input-group input:focus {
+  border-color: #1677ff;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.15);
+}
+
+/* 按钮区域 */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-primary {
+  background: #1677ff;
+  color: white;
+}
+.btn-primary:hover {
+  background: #0e62e0;
+}
+.btn-secondary {
+  background: #f3f4f6;
+  color: #1f2937;
+}
+.btn-secondary:hover {
+  background: #e5e7eb;
+}
+
+/* 简单提示消息（登录成功/关闭提示） */
+.toast-message {
+  margin-top: 16px;
+  font-size: 14px;
+  text-align: center;
+  color: #10b981;
+  background: #ecfdf5;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
