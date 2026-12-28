@@ -1,0 +1,236 @@
+/**
+ * 护眼提示弹窗样式
+ * 仅在扩展 Shadow DOM 内注入，避免污染宿主页面样式
+ */
+
+:host {
+  all: initial;
+  display: block;
+}
+
+.eye-care-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(56, 118, 168, 0.28), transparent 62%),
+    rgba(4, 8, 18, 0.78);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  color: #e9f6ff;
+  animation: eye-care-fade 0.28s ease both;
+}
+
+.eye-care-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 50vw;
+  height: 50vh;
+  min-width: 340px;
+  min-height: 300px;
+  max-width: 860px;
+  max-height: 640px;
+  padding: 36px 40px;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-align: center;
+  border-radius: 28px;
+  border: 1px solid rgba(114, 207, 244, 0.3);
+  background:
+    linear-gradient(160deg, rgba(20, 34, 58, 0.96), rgba(9, 15, 29, 0.97));
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(64, 160, 220, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  animation: eye-care-pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.18) both;
+}
+
+/* 顶部装饰光带 */
+.eye-care-dialog::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 420px;
+  height: 240px;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(114, 207, 244, 0.28),
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.eye-care-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: #8fd8ff;
+  background: radial-gradient(
+    circle at 50% 40%,
+    rgba(114, 207, 244, 0.22),
+    rgba(114, 207, 244, 0.05)
+  );
+  border: 1px solid rgba(143, 216, 255, 0.32);
+  box-shadow: 0 0 32px rgba(114, 207, 244, 0.22);
+  animation: eye-care-breathe 3.2s ease-in-out infinite;
+}
+
+.eye-care-icon svg {
+  width: 42px;
+  height: 42px;
+}
+
+.eye-care-title {
+  position: relative;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  background: linear-gradient(90deg, #bfeaff, #72cff4 55%, #9be7d8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.eye-care-message {
+  position: relative;
+  margin: 0;
+  max-width: 460px;
+  font-size: 17px;
+  line-height: 1.85;
+  letter-spacing: 0.04em;
+  color: rgba(233, 246, 255, 0.82);
+}
+
+.eye-care-countdown {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.eye-care-ring {
+  position: relative;
+  width: 92px;
+  height: 92px;
+}
+
+.eye-care-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.eye-care-ring-track {
+  fill: none;
+  stroke: rgba(143, 216, 255, 0.16);
+  stroke-width: 7;
+}
+
+.eye-care-ring-progress {
+  fill: none;
+  stroke: url(#eyeCareRingGradient);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.95s linear;
+  filter: drop-shadow(0 0 6px rgba(114, 207, 244, 0.55));
+}
+
+.eye-care-countdown__number {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 700;
+  color: #dff4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.eye-care-countdown__label {
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: rgba(180, 214, 238, 0.66);
+}
+
+@keyframes eye-care-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes eye-care-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes eye-care-breathe {
+  0%,
+  100% {
+    box-shadow: 0 0 24px rgba(114, 207, 244, 0.18);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 44px rgba(114, 207, 244, 0.38);
+    transform: scale(1.05);
+  }
+}
+
+@media (max-width: 640px) {
+  .eye-care-dialog {
+    width: 88vw;
+    height: auto;
+    min-height: 340px;
+    padding: 28px 22px;
+  }
+
+  .eye-care-title {
+    font-size: 23px;
+  }
+
+  .eye-care-message {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eye-care-overlay,
+  .eye-care-dialog,
+  .eye-care-icon {
+    animation: none;
+  }
+
+  .eye-care-ring-progress {
+    transition: none;
+  }
+}

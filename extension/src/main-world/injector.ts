@@ -5,11 +5,12 @@
  * @description 执行内联脚本
  */
 
+import { injectScriptKey } from "@/config/const";
+
 (() => {
   "use strict";
-  const _INJECTED_SCRIPT_KEY = "--inject-script--";
-  const scriptStr = sessionStorage.getItem(_INJECTED_SCRIPT_KEY);
-  if ((sessionStorage.removeItem(_INJECTED_SCRIPT_KEY), !scriptStr)) {
+  const scriptStr = sessionStorage.getItem(injectScriptKey);
+  if ((sessionStorage.removeItem(injectScriptKey), !scriptStr)) {
     return;
   }
 

@@ -1,7 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import MASwitch from "@/components/switch/main";
-
-import { shadowHostId } from "@/config";
 import { getShadowContext, injectStyles } from "@/document-api";
 import panelStyles from "./style.scss?inline";
 import switchStyles from "../switch/style.scss?inline";
@@ -256,10 +254,7 @@ export default Panel;
 export const createContentFeaturePanel = (
   options: ContentFeaturePanelOptions,
 ): void => {
-  const existingHost = document.getElementById(shadowHostId);
-  const { shadowHost, shadowRoot } = existingHost?.shadowRoot
-    ? { shadowHost: existingHost, shadowRoot: existingHost.shadowRoot }
-    : getShadowContext(shadowHostId, "open");
+  const { shadowHost, shadowRoot } = getShadowContext();
   if (!shadowRoot) return;
 
   const existingMount = shadowRoot.getElementById(PANEL_MOUNT_ID);

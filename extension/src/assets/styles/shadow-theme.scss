@@ -1,4 +1,13 @@
 :host {
+  overflow: hidden;
+  position: fixed;
+  inset: 0px;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 2147483646;
+
   /* 基础变量 */
   --z-index: 2147483647;
   --animation-duration: 0.2s;
@@ -91,21 +100,9 @@
 div {
   margin: 0;
   visibility: visible;
-  font-family:
-    -apple-system,
-    blinkmacsystemfont,
-    Helvetica Neue,
-    helvetica,
-    segoe ui,
-    arial,
-    roboto,
-    PingFang SC,
-    miui,
-    Hiragino Sans GB,
-    Microsoft Yahei,
-    sans-serif;
 }
 
+div,
 textarea {
   font-family:
     -apple-system,

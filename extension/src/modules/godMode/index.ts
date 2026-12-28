@@ -1,4 +1,4 @@
-import { shadowRoot } from "@/document-api";
+import { getShadowContext } from "@/document-api";
 import { drawHud, type Target } from "./hud";
 
 import { defaults, type GodOptions, type ElementKind } from "./options";
@@ -84,7 +84,9 @@ export default function createGodMode() {
   let cleanup: (() => void) | undefined;
 
   let options = defaults;
-  function enable(next: Partial<GodOptions> = {}) {
+  async function enable(next: Partial<GodOptions> = {}) {
+    const { shadowRoot } = getShadowContext();
+    if (!shadowRoot) return false;
     // 绘制循环直接使用最新配置，保留鼠标位置和现有观察器。
     options = { ...defaults, ...next };
     if (cleanup) return true;

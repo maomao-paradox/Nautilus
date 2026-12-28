@@ -1,9 +1,7 @@
-import { shadowHostId } from "@/config";
-import { getShadowContext } from "@/document-api/shadow-dom";
+import { refreshShadowContext, shadowContext } from "@/document-api/shadow-dom";
 import type { MouseTrailPreset } from "./mouseTrailPreference";
 
-interface MusicNoteTrailOptions {
-  hostId?: string;
+interface StarTrailOptions {
   canvasId?: string;
   preset?: MouseTrailPreset;
   maxParticles?: number;
@@ -11,10 +9,9 @@ interface MusicNoteTrailOptions {
   spawnInterval?: number;
   burstCount?: number;
   jitter?: number;
-  zIndex?: number;
 }
 
-interface MusicNoteTrailControls {
+interface StarTrailControls {
   canvas: HTMLCanvasElement | null;
   start: () => void;
   stop: () => void;
@@ -28,12 +25,11 @@ interface PointerPosition {
   moved: boolean;
 }
 
-const DEFAULT_CANVAS_ID = "musicNoteTrailCanvas";
+const DEFAULT_CANVAS_ID = "StarTrailCanvas";
 const DEFAULT_MAX_PARTICLES = 180;
 const DEFAULT_SPAWN_INTERVAL = 24;
 const DEFAULT_BURST_COUNT = 36;
 const DEFAULT_JITTER = 18;
-const DEFAULT_Z_INDEX = 2147483646;
 const MAX_DEVICE_PIXEL_RATIO = 2;
 const TRAIL_SYMBOLS: Record<MouseTrailPreset, string[]> = {
   star: ["✦", "✧", "✡", "⚝", "✩"],
@@ -41,9 +37,9 @@ const TRAIL_SYMBOLS: Record<MouseTrailPreset, string[]> = {
   music: ["♩", "♪", "♫", "♬", "♯", "♭", "♮", "𝄞", "𝄢"],
 };
 
-let activeControls: MusicNoteTrailControls | null = null;
+let activeControls: StarTrailControls | null = null;
 
-class MusicNoteParticle {
+class StarParticle {
   private readonly image: HTMLCanvasElement;
   private readonly imageSize: number;
   private readonly note: string;
@@ -190,7 +186,7 @@ class MusicNoteParticle {
   }
 }
 
-const createNoopControls = (): MusicNoteTrailControls => ({
+const createNoopControls = (): StarTrailControls => ({
   canvas: null,
   start: () => undefined,
   stop: () => undefined,
@@ -209,7 +205,7 @@ const getEventPoint = (
 };
 
 const trimParticles = (
-  particles: MusicNoteParticle[],
+  particles: StarParticle[],
   maxParticles: number,
 ): void => {
   if (particles.length > maxParticles) {
@@ -217,9 +213,9 @@ const trimParticles = (
   }
 };
 
-export function useMusicNoteTrails(
-  options: MusicNoteTrailOptions = {},
-): MusicNoteTrailControls {
+export async function useStarTrails(
+  options: StarTrailOptions = {},
+): Promise<StarTrailControls> {
   if (activeControls?.isRunning()) {
     // if (getCurrentInstance()) {
     //   onBeforeUnmount(activeControls.stop);
@@ -235,26 +231,15 @@ export function useMusicNoteTrails(
     return createNoopControls();
   }
 
-  const hostId = options.hostId ?? shadowHostId;
-  const { shadowHost, shadowRoot } = getShadowContext(hostId, "open");
-  if (!shadowRoot || !shadowHost) {
-    return createNoopControls();
-  }
+  // 10次重试（每次间隔100ms）
+  await refreshShadowContext();
 
-  if (options.hostId) {
-    Object.assign(shadowHost.style, {
-      position: "fixed",
-      inset: "0",
-      width: "100vw",
-      height: "100vh",
-      overflow: "hidden",
-      pointerEvents: "none",
-      zIndex: String(options.zIndex ?? DEFAULT_Z_INDEX),
-    });
+  if (!shadowContext.shadowHost || !shadowContext.shadowRoot) {
+    throw new Error("ShadowHost 或 ShadowRoot 定位失败，请联系开发者");
   }
 
   const canvasId = options.canvasId ?? DEFAULT_CANVAS_ID;
-  const existingElement = shadowRoot.getElementById(canvasId);
+  const existingElement = shadowContext.shadowRoot.getElementById(canvasId);
   let canvas =
     existingElement instanceof HTMLCanvasElement ? existingElement : null;
 
@@ -263,7 +248,7 @@ export function useMusicNoteTrails(
     canvas = document.createElement("canvas");
     canvas.id = canvasId;
     canvas.setAttribute("aria-hidden", "true");
-    shadowRoot.appendChild(canvas);
+    shadowContext.shadowRoot.appendChild(canvas);
   }
 
   Object.assign(canvas.style, {
@@ -273,7 +258,7 @@ export function useMusicNoteTrails(
     height: "100vh",
     display: "block",
     pointerEvents: "none",
-    zIndex: String(options.zIndex ?? DEFAULT_Z_INDEX),
+    zIndex: 1,
   });
 
   const ctx = canvas.getContext("2d");
@@ -281,7 +266,7 @@ export function useMusicNoteTrails(
     return createNoopControls();
   }
 
-  const particles: MusicNoteParticle[] = [];
+  const particles: StarParticle[] = [];
   const pointer: PointerPosition = {
     x: window.innerWidth / 2,
     y: window.innerHeight / 2,
@@ -337,7 +322,7 @@ export function useMusicNoteTrails(
 
   const spawnNote = (x = pointer.x, y = pointer.y, burst = false): void => {
     particles.push(
-      new MusicNoteParticle(
+      new StarParticle(
         x + (Math.random() - 0.5) * jitter,
         y + (Math.random() - 0.5) * jitter,
         preset,
@@ -406,17 +391,21 @@ export function useMusicNoteTrails(
     }
   };
 
-  const controls: MusicNoteTrailControls = {
+  const controls: StarTrailControls = {
     canvas,
     start: () => {
       if (running) {
         return;
       }
 
+      if (!shadowContext.shadowRoot) {
+        throw new Error("ShadowRoot 定位失败，请联系开发者");
+      }
+
       running = true;
       activeControls = controls;
       if (!canvas.isConnected) {
-        shadowRoot.appendChild(canvas);
+        shadowContext.shadowRoot.appendChild(canvas);
       }
       resizeCanvas();
       addWindowListener("resize", resizeCanvas, { passive: true });
@@ -459,5 +448,3 @@ export function useMusicNoteTrails(
 
   return controls;
 }
-
-export const useStarTrails = useMusicNoteTrails;

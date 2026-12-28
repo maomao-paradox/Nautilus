@@ -7,7 +7,7 @@
  * @date 2026-02-05T02:38:01.691Z
  */
 
-import { addElementToDom,shadowRoot } from "@/document-api";
+import { addElementToDom, getShadowContext } from "@/document-api";
 import { AppModule } from "@/types";
 import { useSingletonEffect } from "@/utils";
 import { storage } from "@/stores";
@@ -45,6 +45,8 @@ class Weather implements AppModule {
           checkBody();
         });
       }
+
+      const { shadowRoot } = getShadowContext();
 
       // 如果已经注入，则不重复注入
       if (this.isInjected && this._container && this._root && shadowRoot) {

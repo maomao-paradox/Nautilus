@@ -14,15 +14,12 @@
 import React from "react";
 import { createRoot, type Root } from "react-dom/client";
 import SidebarApp from "./App";
-import type { Tool, AppModule, Bookmark, FavoriteSite } from "@/types";
-import { getModuleContainer, shadowRoot, injectStyles } from "@/document-api";
+import type { Tool, AppModule, Bookmark } from "@/types";
+import { getModuleContainer, injectStyles } from "@/document-api";
+import { refreshShadowContext, shadowContext } from "@/document-api";
 import { bus } from "@/event/bus";
 import { IconDocument, IconBookmark } from "@/assets/icons";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
-import {
-  SiteFavoriteStorage,
-  FAVORITE_SITES_STORAGE_KEY,
-} from "@/services/siteFavoriteStorage";
 
 // 通过 ?inline 导入聚合 SCSS 为字符串
 import sidebarStyles from "./styles/index.scss?inline";
@@ -54,7 +51,7 @@ class SideBar implements AppModule {
   private readonly textFeatures = new TextFeatures();
   private textOptions: Pick<SideBarOptions, "brandColor" | "textareaAI">;
   private readonly getContextTool = (event: MouseEvent): Tool | undefined => {
-    const selection = getSelectionSnapshot(event, shadowRoot);
+    const selection = getSelectionSnapshot(event, null);
     return selection ? this.textFeatures.createToolGroup(selection) : undefined;
   };
 
@@ -198,7 +195,7 @@ class SideBar implements AppModule {
       }
 
       // 确保 DOM 准备好
-      await this.waitForBodyReady();
+      // await this.waitForBodyReady();
       if (!this.isEnabled) return;
 
       // 如果已经注入，则不重复注入（包含同时等待 body 的启用调用）。
@@ -210,14 +207,21 @@ class SideBar implements AppModule {
         return;
       }
 
+      // 10次重试（每次间隔100ms）
+      await refreshShadowContext();
+
       // 注入聚合 SCSS（?inline 导入的字符串）
-      if (!shadowRoot) throw new Error("轮盘菜单 ShadowRoot 未就绪");
+      if (!shadowContext.shadowRoot)
+        throw new Error("ShadowRoot 定位失败，请联系开发者");
       if (!this.stylesInjected) {
-        injectStyles(shadowRoot, sidebarStyles);
+        injectStyles(shadowContext.shadowRoot, sidebarStyles);
         this.stylesInjected = true;
       }
 
-      this._container = getModuleContainer(shadowRoot, this._name);
+      this._container = getModuleContainer(
+        shadowContext.shadowRoot,
+        this._name,
+      );
 
       // 设置事件监听器
       this.setupEventListeners();

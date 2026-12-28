@@ -39,6 +39,7 @@ import {
   type DomainConfigItem,
 } from "../composables/useDomainManager";
 import { usePluginManager } from "../composables/usePluginManager";
+import { useEyeCareReminder } from "../composables/useEyeCareReminder";
 import JungleKnotButton from "@/components/Jungle-knot/Button";
 import {
   isAIProactiveChatEnabled,
@@ -84,6 +85,8 @@ export const SettingPage: FC<{}> = () => {
     loadPluginConfigs,
     savePluginConfigs,
   } = usePluginManager();
+  // 护眼提示：开关独立持久化，内容脚本监听 storage 后启停 15 分钟定时器
+  const { eyeCareEnabled, setEyeCareReminderEnabled } = useEyeCareReminder();
 
   const [selectedContentScript, setSelectedContentScript] =
     useState<string>("");
@@ -616,6 +619,17 @@ export const SettingPage: FC<{}> = () => {
                 onChange={async (checked) => {
                   setAiProactiveChatEnabledState(checked);
                   await setAIProactiveChatEnabled(checked);
+                }}
+              />
+            </div>
+
+            {/* 护眼提示开关 —— 独立直写 storage，开启后内容脚本每 15 分钟强制弹窗 */}
+            <div className="switch-row">
+              <MASwitch
+                label="护眼提示"
+                checked={eyeCareEnabled}
+                onChange={(checked) => {
+                  void setEyeCareReminderEnabled(checked);
                 }}
               />
             </div>

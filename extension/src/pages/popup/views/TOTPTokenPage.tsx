@@ -405,7 +405,7 @@ export const TOTPTokenPage: React.FC = () => {
         </>
       }
       headRight={
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px" ,alignItems:"center",justifyContent:"flex-end"}}>
           <button
             className="icon-btn"
             type="button"

@@ -155,12 +155,12 @@ export default ({
                     .map((item) => "content-" + item.trim()),
                 ],
               }),
-              ...scanFiles({
-                dirPath: "src/main-world",
-                prefix: "main-world",
-                useIndexFile: true,
-                recursive: true,
-              }),
+              // ...scanFiles({
+              //   dirPath: "src/main-world",
+              //   prefix: "main-world",
+              //   useIndexFile: true,
+              //   recursive: true,
+              // }),
             }
           : {},
         output: {
@@ -217,8 +217,6 @@ export default ({
             const chunkName = entryInfo.name || "";
             if (chunkName.startsWith("content/")) {
               return `js/content-[hash].js`;
-            } else if (chunkName.startsWith("main-world/")) {
-              return `js/[hash].iife.js`;
             } else if (chunkName.startsWith("modules/")) {
               return `js/modules-[hash].js`;
             } else if (chunkName.startsWith("devtools/")) {

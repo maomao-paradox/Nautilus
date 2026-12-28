@@ -188,6 +188,8 @@ export function injectXhrPatch(defaultRules: XhrRulesMap) {
   // 监听页面消息
   listenForPageMessages();
 
-  // 注入XHR补丁脚本
-  injectScriptToActivateTab({file: getMainWorldScript('hooks/xhr-patch')});
+  // 注入XHR补丁脚本（异步等待 file-map 解析真实 hash 路径）
+  void getMainWorldScript('hooks/xhr-patch').then((file) =>
+    injectScriptToActivateTab({ file }),
+  );
 }

@@ -7,62 +7,40 @@
  * @date 2026-02-05T02:38:01.699Z
  */
 
-import shadowThemeCss from "@/assets/styles/shadow-theme.scss?inline";
-import { shadowHostId } from "@/config";
+import { widgetElementId, widgetElementName } from "@/config/const";
 
 type ShadowContext = {
   shadowHost: HTMLElement | null;
   shadowRoot: ShadowRoot | null;
 };
 
-export function getShadowContext(
-  id: string,
-  mode: ShadowRootMode,
-): ShadowContext {
+export const getShadowContext = (): ShadowContext => {
   try {
     // 检查是否已存在
-    const existingHost = document.getElementById(id);
-    if (existingHost) {
-      // maLogger.log("已存在Shadow Host:", existingHost);
+    const getHost = () =>
+      document.querySelector<HTMLElement>(
+        widgetElementName + "#" + widgetElementId,
+      );
+    let existingHost;
+    if (((existingHost = getHost()), existingHost)) {
       return {
         shadowHost: existingHost,
         shadowRoot: existingHost?.shadowRoot as ShadowRoot,
       };
     }
 
-    // 创建新的宿主元素（使用普通 div 元素）
-    const shadowHost = document.createElement("div");
-    shadowHost.id = id;
-    Object.assign(shadowHost.style, {
-      overflow: "visible",
-      position: "absolute",
-      top: "0px",
-      left: "0px",
-      display: "block",
-    });
+    // widget 脚本异步注册并插入元素，同步递归仍可能查不到；
+    // 返回符合 ShadowContext 类型的空对象，避免调用方解构 null 直接崩溃
 
-    // 添加到文档体的开头
-    if (document.body) {
-      document.body.insertBefore(shadowHost, document.body.firstChild);
-    } else {
-      document.addEventListener("DOMContentLoaded", () => {
-        document.body.insertBefore(shadowHost, document.body.firstChild);
-      });
-    }
-
-    // 创建 Shadow Root
-    const shadowRoot = shadowHost.attachShadow({ mode });
-    // // 注入 Element Plus 样式
-    // injectStyles(shadowRoot, elementPlusCss, true);
-    // 注入主题CSS，覆盖 Element Plus 样式
-    injectStyles(shadowRoot, shadowThemeCss);
-
-    return { shadowHost, shadowRoot };
+    return {
+      shadowHost: null,
+      shadowRoot: null,
+    };
   } catch (error) {
     console.error("创建ShadowHost失败:", error);
     return { shadowHost: null, shadowRoot: null };
   }
-}
+};
 
 /**
  * 向 Shadow DOM 中注入内联样式
@@ -120,7 +98,10 @@ export function injectStyleLink(shadowRoot: ShadowRoot, href: string) {
 }
 
 /** 只在扩展的 ShadowRoot 内复用挂载点，避免命中宿主网页的同名节点。 */
-export function getModuleContainer(root: ShadowRoot, moduleId: string): HTMLElement {
+export function getModuleContainer(
+  root: ShadowRoot,
+  moduleId: string,
+): HTMLElement {
   const id = `shadow-app-${moduleId}`;
   const existing = root.getElementById(id);
   if (existing) return existing;
@@ -131,7 +112,26 @@ export function getModuleContainer(root: ShadowRoot, moduleId: string): HTMLElem
   return root.appendChild(container);
 }
 
-export const { shadowHost, shadowRoot } = getShadowContext(
-  shadowHostId,
-  "open",
-);
+// shadowContext.ts
+export const shadowContext: {
+  shadowHost: HTMLElement | null;
+  shadowRoot: ShadowRoot | null;
+} = {
+  shadowHost: null,
+  shadowRoot: null,
+};
+
+export const refreshShadowContext = async () => {
+  // 10次重试（每次间隔100ms）
+  for (let i = 0; i < 10; i++) {
+    maLogger.log(`尝试定位 ShadowRoot 第 ${i + 1} 次`);
+    const ctx = getShadowContext();
+    if (ctx.shadowHost && ctx.shadowRoot) {
+      shadowContext.shadowHost = ctx.shadowHost;
+      shadowContext.shadowRoot = ctx.shadowRoot;
+      return shadowContext;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("ShadowRoot 定位失败，请联系开发者");
+};

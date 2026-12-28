@@ -1,9 +1,8 @@
-import { shadowHostId } from "@/config";
 import { getShadowContext, toast } from "@/document-api";
 import { ToastType } from "@/components/toast/main";
 
 export const initializeShadowMessage = (ctx: AppContext): ShadowRoot | null => {
-  const { shadowRoot } = getShadowContext(shadowHostId, "open");
+  const { shadowRoot } = getShadowContext();
 
   if (shadowRoot) {
     const mountPoint = document.createElement("div");

@@ -12,7 +12,7 @@
 import { create } from "zustand";
 import type { Tool } from "@/types";
 import { storage } from "@/stores";
-import { appConfigKey } from "@/config";
+import { appConfigKey } from "@/config/const";
 
 /**
  * Floatingball 状态管理接口

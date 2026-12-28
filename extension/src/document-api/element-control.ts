@@ -7,6 +7,7 @@
  * @date 2026-02-05T02:38:01.698Z
  */
 
+import { injectScriptKey } from "@/config/const";
 import {
   StyleObject,
   AttributeObject,
@@ -372,8 +373,8 @@ const createScriptElement = async (
 
   const scriptSrc =
     type === "code"
-      ? (sessionStorage.setItem("--inject-script--", content),
-        getMainWorldScript("injector"))
+      ? (sessionStorage.setItem(injectScriptKey, content),
+        await getMainWorldScript("injector"))
       : content;
 
   const script = document.createElement("script");
@@ -387,7 +388,7 @@ const createScriptElement = async (
   };
 
   script.onerror = (evt: Event | any) => {
-    maLogger.error(`${content}脚本注入失败：`, evt.message);
+    maLogger.error(`${content} 脚本注入失败：`, evt.message);
   };
 
   return script;

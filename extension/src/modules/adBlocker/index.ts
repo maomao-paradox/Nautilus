@@ -5,8 +5,6 @@ import AdBlockerApp from "./App";
 import { installEarlyAdBlocker, stopEarlyAdBlocker } from "./early";
 import styles from "./style.scss?raw";
 
-const HOST_ID = "ma-extension-adblocker-host";
-
 class AdBlockerModule {
   private root: Root | null = null;
   private startRequest = 0;
@@ -24,7 +22,6 @@ class AdBlockerModule {
     stopEarlyAdBlocker();
     this.root?.unmount();
     this.root = null;
-    document.getElementById(HOST_ID)?.remove();
   }
 
   async triggerAdBlocker(): Promise<void> {
@@ -36,7 +33,7 @@ class AdBlockerModule {
 
   private mountUi(): void {
     if (this.root) return;
-    const { shadowRoot } = getShadowContext(HOST_ID, "open");
+    const { shadowRoot } = getShadowContext();
     if (!shadowRoot) {
       maLogger.error("获取阴影根失败");
       return;

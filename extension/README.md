@@ -324,6 +324,32 @@ await chrome.runtime.sendMessage({
 />
 ```
 
+### file-map 加载契约统一
+
+2026-12-28
+
+修复
+
+- 统一 `src/utils/common.ts` 中 file-map 的加载契约：`getChunkFileMap()` 永远返回 `Promise<FileMap>`（单飞 + 缓存 + 失败可重试），消除此前“首次调用返回 Promise、缓存命中后返回同步对象”的联合类型导致的同步强转竞态；`getAssetsAbstractPath` 在映射加载失败时回退原始资产路径，不再返回空串。
+
+a. 删除会把 Promise 强转为 `FileMap` 的 `getAssetsAbstractPathSync`，`getMainWorldScript` 改为异步并迁移全部调用点（shadow-dom 顶层注入、element-control、content-mria、content-zentao、content-portainer、page-tools、xhr_message_handler、accessibility-utils 动态 import），避免映射未就绪时注入未 hash 路径导致脚本 404。
+b. 新增 `clearChunkFileMap()` 同步清理加载状态与 WASM 解密器缓存；顺带修复 `getShadowContext` 递归分支返回 `null` 导致顶层解构抛 TypeError 的问题（返回合法的空 `ShadowContext`，并避免递归重复注入 widget）。
+c. 影响文件：`src/utils/common.ts`、`src/document-api/shadow-dom.ts`、`src/document-api/element-control.ts`、`src/content/content-mria.tsx`、`src/content/content-zentao.ts`、`src/content/content-portainer.ts`、`src/content/runtime/page-tools.ts`、`src/content/runtime/message-handlers.ts`、`src/main-world/hooks/xhr-patch/xhr_message_handler.ts`、`vitest.config.ts`。
+d. 相关测试：`test/file-map-loader.spec.ts`（单飞、缓存、失败重试、clear、路径解析共 7 例）。
+
+### 护眼提示
+
+2026-12-28
+
+新增
+
+- Popup 设置页“功能设置”中新增“护眼提示”开关；开启后主内容脚本每 15 分钟在当前页面强制弹出占据视口 50% 的提醒弹窗，仅展示远眺文案与 5 秒倒计时，倒计时结束自动关闭，弹窗内没有任何按钮。
+
+a. 开关持久化到 `chrome.storage.local` 的 `eyeCareReminderEnabled`，Popup 与内容脚本共用 `src/hooks/eye-care/eyeCarePreference.ts`；内容脚本通过 `storage.onChanged` 实时启停定时器，关闭开关会同步停止计时并收起弹窗。
+b. 弹窗通过独立 Shadow DOM 挂载并内联注入样式，避免宿主页面样式穿透；倒计时在定时器回调中归零并触发实例级卸载，旧定时器不会误关后续弹窗。
+c. 影响文件：`src/hooks/eye-care/eyeCarePreference.ts`、`src/components/eye-care/`、`src/content/runtime/eye-care.tsx`、`src/content/runtime/index.ts`、`src/pages/popup/composables/useEyeCareReminder.ts`、`src/pages/popup/views/SettingPage.tsx`。
+d. 相关测试：`test/eye-care-reminder.spec.ts`、`test/react-eye-care-modal.spec.tsx`。
+
 ### 元素隐藏规则格式
 
 2026-12-14

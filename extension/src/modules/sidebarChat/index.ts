@@ -15,10 +15,10 @@ import React from "react";
 import { createRoot, type Root } from "react-dom/client";
 import SidebarApp from "./App";
 import type { Tool, AppModule, Bookmark, FavoriteSite } from "@/types";
-import { getModuleContainer, shadowRoot, injectStyles } from "@/document-api";
+import { getModuleContainer, getShadowContext, injectStyles } from "@/document-api";
 import { bus } from "@/event/bus";
 import { storage } from "@/stores";
-import { appConfigKey } from "@/config";
+import { appConfigKey } from "@/config/const";
 import { IconDocument, IconBookmark } from "@/assets/icons";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
 import {
@@ -105,6 +105,8 @@ class SideBar implements AppModule {
         maLogger.log("不是主页面，不注入侧边聊天栏");
         return;
       }
+
+      const { shadowRoot } = getShadowContext();
 
       // 确保 DOM 准备好
       await this.waitForBodyReady();

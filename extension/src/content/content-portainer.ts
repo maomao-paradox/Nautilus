@@ -113,8 +113,12 @@ const initializePortainerContent = (ctx: AppContext): (() => void) => {
     signal: controller.signal,
     timeout: 10000,
     callback: async () => {
-      await injectScriptToActivateTab({ file: getMainWorldScript('docker-portainer-button') });
-      await injectScriptToActivateTab({ file: getMainWorldScript('update-stacks') });
+      await injectScriptToActivateTab({
+        file: await getMainWorldScript('docker-portainer-button'),
+      });
+      await injectScriptToActivateTab({
+        file: await getMainWorldScript('update-stacks'),
+      });
       if (!controller.signal.aborted) {
         disconnectObserver = observeCodeEditorElements();
       }

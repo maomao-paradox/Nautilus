@@ -49,15 +49,15 @@ class MCP implements AppModule {
   }
 
   /**
-     * 获取卸载事件
-     */
+   * 获取卸载事件
+   */
   getUnloadEvent(): CustomEvent {
     return this.unloadMCPEvent;
   }
 
   /**
-     * 获取加载事件
-     */
+   * 获取加载事件
+   */
   getLoadEvent(): CustomEvent {
     return this.loadMCPEvent;
   }
@@ -90,12 +90,18 @@ class MCP implements AppModule {
       maLogger.log("开始注入MCP插件");
 
       // 如果已经注入，则不重复注入
-      if (this.isInjected && this.appRoot && this.reactContainer && this.shadowRoot && $id(this.shadowHostId)) {
+      if (
+        this.isInjected &&
+        this.appRoot &&
+        this.reactContainer &&
+        this.shadowRoot &&
+        $id(this.shadowHostId)
+      ) {
         return;
       }
 
       if (!this.shadowRoot) {
-        const { shadowRoot } = getShadowContext(this.shadowHostId, "open");
+        const { shadowRoot } = getShadowContext();
         this.shadowRoot = shadowRoot;
       }
 
@@ -104,13 +110,17 @@ class MCP implements AppModule {
       this.isInjected = true;
 
       // 创建 React 容器
-      if (!this.reactContainer && !this.shadowRoot?.getElementById("shadow-app-mcp")) {
+      if (
+        !this.reactContainer &&
+        !this.shadowRoot?.getElementById("shadow-app-mcp")
+      ) {
         this.reactContainer = addElementToDom({
           tag: "div",
           attrs: {
             id: "shadow-app-mcp",
           },
-          style: "position: fixed; bottom: 20px; right: 20px; width: 400px; height: 600px; z-index: 999999;",
+          style:
+            "position: fixed; bottom: 20px; right: 20px; width: 400px; height: 600px; z-index: 999999;",
         })(this.shadowRoot as ShadowRoot);
       }
 
@@ -135,7 +145,9 @@ class MCP implements AppModule {
    * 设置事件监听器
    */
   private setupEventListeners(): void {
-    if (!this.reactContainer) { return; }
+    if (!this.reactContainer) {
+      return;
+    }
 
     // 监听显示/隐藏事件
     window.addEventListener("unload-mcp", () => {
@@ -212,7 +224,7 @@ class MCP implements AppModule {
 
 // 导出接口
 export interface MCPOptions {
-    visible?: boolean
+  visible?: boolean;
 }
 
 // 导出默认函数，兼容ESMModuleLoader

@@ -11,9 +11,6 @@ import { resolveAppDomains } from "@/modules";
 import { getAssetsAbstractPath } from "@/utils";
 import { ModuleOption } from "@/document-api/esm-module-loader";
 
-export const appConfigKey = "appConfig";
-export const shadowHostId = "ma-extension-shadow-host";
-export const domainConfigsKey = "domainConfigs";
 
 // 公共配置
 const getContentScriptUrl = async (domain: string) =>

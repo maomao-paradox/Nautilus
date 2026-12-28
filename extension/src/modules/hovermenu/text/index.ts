@@ -9,7 +9,7 @@ import {
   SearchOutlined,
   TranslationOutlined,
 } from "@ant-design/icons";
-import { shadowRoot, toast } from "@/document-api";
+import { getShadowContext, toast } from "@/document-api";
 import { trackTextAction } from "@/services/achievements";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
 import { loadAIConfig } from "@/service-worker/chrome-api/ai-config";
@@ -134,7 +134,8 @@ export default class TextFeatures {
   private customTools: CustomTextTool[] = [];
   private options: TextFeaturesOptions = {};
 
-  enable(ctx: AppContext, options?: TextFeaturesOptions): void {
+  async enable(ctx: AppContext, options?: TextFeaturesOptions): Promise<void> {
+    const { shadowRoot } = getShadowContext();
     if (ctx.self !== ctx.top || !shadowRoot) return;
     this.options = { ...this.options, ...options };
     if (this.lifecycle) {
@@ -146,7 +147,7 @@ export default class TextFeatures {
       if (signal.aborted || !shadowRoot || !document.body) return;
       const container = document.createElement("div");
       container.id = "shadow-app-sidebar-text";
-      container.style.cssText = "position: fixed; z-index: var(--z-index);";
+      container.style.cssText = "position: fixed;";
       const style = document.createElement("style");
       style.textContent = panelStyles;
       shadowRoot.append(style, container);
@@ -194,7 +195,9 @@ export default class TextFeatures {
     this.selectionStyle = null;
   }
 
-  private applyOptions(): void {
+  private async applyOptions(): Promise<void> {
+    const { shadowRoot } = getShadowContext();
+    if (!shadowRoot) return;
     const color = normalizeSidebarBrandColor(this.options.brandColor);
     if (this.selectionStyle) {
       // 选区和 textarea 圆点都在网页中，不继承轮盘 Shadow DOM 容器的变量。

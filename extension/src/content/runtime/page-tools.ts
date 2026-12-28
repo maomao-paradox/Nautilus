@@ -129,7 +129,10 @@ export const createPageTools = (ctx: AppContext): PageTools => {
     let result;
     switch (varPath) {
       default: {
-        injectScriptToActivateTab({file: getMainWorldScript('getPageVariable')});
+        // 路径需等待 file-map 异步解析，避免映射未就绪时注入 404
+        void getMainWorldScript('getPageVariable').then((file) =>
+          injectScriptToActivateTab({ file }),
+        );
         const callbackResult = storage.page.session.get('env_config_value', null);
         if (callbackResult == null) {
           maLogger.error('获取页面变量失败: 未找到变量');

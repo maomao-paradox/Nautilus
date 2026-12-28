@@ -161,87 +161,82 @@ const fetchFileMapJson = async (): Promise<FileMap> => {
   return await decryptor.decryptAndLoad(chrome.runtime.getURL("file-map.json"));
 };
 
-interface FileMapLoader {
-  (): FileMap | Promise<FileMap>;
-  clear(): void;
-}
+// file-map 为构建期生成的 hash 路径映射，加载链路包含 fetch + WASM 解密，
+// 因此统一采用异步契约：getChunkFileMap 永远返回 Promise<FileMap>。
+// fileMapCache 为解密成功后的缓存；fileMapPromise 用于单飞，
+// 多个调用并发时共享同一次加载，避免重复 fetch/解密。
+let fileMapCache: FileMap | null = null;
+let fileMapPromise: Promise<FileMap> | null = null;
 
-export function loadFileMap(): FileMapLoader {
-  let fileMap: FileMap | null = null;
-  let fileMapPromise: Promise<FileMap> | null = null;
+export const getChunkFileMap = (): Promise<FileMap> => {
+  // 已缓存：直接返回 resolved promise，保证调用方始终拿到 Promise
+  if (fileMapCache) {
+    return Promise.resolve(fileMapCache);
+  }
 
-  const loader = function (): FileMap | Promise<FileMap> {
-    if (fileMap) {
-      return fileMap;
-    }
-    if (fileMapPromise) {
-      return fileMapPromise;
-    }
-
-    fileMapPromise = fetchFileMapJson()
-      .then((map) => {
-        fileMap = map;
-        return map;
-      })
-      .catch((err) => {
-        maLogger.error("加载文件映射表失败:", err);
-        throw err;
-      })
-      .finally(() => {
-        fileMapPromise = null;
-      });
-
+  // 加载中：复用进行中的 Promise
+  if (fileMapPromise) {
     return fileMapPromise;
-  };
-  loader.clear = () => {
-    fileMap = null;
-    fileMapPromise = null;
-  };
-  return loader;
-}
+  }
 
-export const getChunkFileMap = loadFileMap();
+  fileMapPromise = fetchFileMapJson()
+    .then((map) => {
+      fileMapCache = map;
+      return map;
+    })
+    .catch((err) => {
+      maLogger.error("加载文件映射表失败:", err);
+      throw err;
+    })
+    .finally(() => {
+      // 无论成功失败都清空进行中标记：成功后由缓存兜底，失败后允许重试
+      fileMapPromise = null;
+    });
+
+  return fileMapPromise;
+};
+
+/**
+ * 清除 file-map 缓存与进行中状态（测试隔离或强制刷新映射时使用），
+ * 同时清空 WASM 解密器内部缓存，避免旧 map 残留。
+ */
+export const clearChunkFileMap = (): void => {
+  fileMapCache = null;
+  fileMapPromise = null;
+  decryptor.clearCache();
+};
 
 export const getAssetsAbstractPath = async (path: string) => {
   if (!chrome.runtime) {
     console.warn("chrome.runtime 未定义");
     return "";
   }
-  try {
-    const map = await getChunkFileMap();
-    if (map && map[path]) {
-      return chrome.runtime.getURL(map[path]);
-    }
 
-    return chrome.runtime.getURL(getAssetsPath(path));
+  let map: FileMap | null = null;
+  try {
+    map = await getChunkFileMap();
   } catch (error) {
-    console.error("获取资产路径失败:", error);
-    return "";
+    // file-map 加载/解密失败时不阻断注入，回退到未 hash 的原始路径
+    // （开发环境或映射暂缺时仍有机会命中 web_accessible_resources）
+    console.error("加载文件映射表失败，回退原始资产路径:", error);
   }
+
+  if (map && map[path]) {
+    return chrome.runtime.getURL(map[path]);
+  }
+
+  return chrome.runtime.getURL(getAssetsPath(path));
 };
 
-export const getAssetsAbstractPathSync = (path: string) => {
-  if (!chrome.runtime) {
-    console.warn("chrome.runtime 未定义");
-    return "";
-  }
-  try {
-    const map = getChunkFileMap() as FileMap;
-    // maLogger.info("获取资产路径:", path, map);
-    if (map && map[path]) {
-      return chrome.runtime.getURL(map[path]);
-    }
-
-    return chrome.runtime.getURL(getAssetsPath(path));
-  } catch (error) {
-    console.error("获取资产路径失败:", error);
-    return "";
-  }
-};
-
-export const getMainWorldScript = (scriptName: string) => {
+/**
+ * 解析 main-world 注入脚本的扩展资源 URL。
+ * 异步等待 file-map 就绪，避免在映射加载完成前拿到未 hash 的兜底路径导致 404。
+ */
+export const getMainWorldScript = (
+  scriptName: string,
+): Promise<string> => {
   const scriptPath = "js/main-world/" + scriptName;
-  return getAssetsAbstractPathSync(scriptPath);
+  return getAssetsAbstractPath(scriptPath);
 };
 
 export const getStaticAbstractPath = (path: string) => {

@@ -304,9 +304,9 @@ export default (ctx: AppContext, config = {}) => {
         iframeSelector: "#appIframe-qa",
         useMutationObserver: true,
         initCallback: () =>
-          injectScriptToActivateTab({
-            file: getMainWorldScript("zentao-content-replace"),
-          }),
+          void getMainWorldScript("zentao-content-replace").then((file) =>
+            injectScriptToActivateTab({ file }),
+          ),
         callback: (el: HTMLElement) => {
           const newEl = document.createElement("zentao-content-replace");
           if (el.classList.contains("cell")) {

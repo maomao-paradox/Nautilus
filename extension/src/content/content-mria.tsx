@@ -784,9 +784,9 @@ export default (ctx: AppContext & { userInfo: any }, config = {}) => {
           const i = document.querySelector("#injecte-script");
           t && t.remove();
           i && i.remove();
-          injectScriptToActivateTab({
-            file: getMainWorldScript("editComponent"),
-          });
+          void getMainWorldScript("editComponent").then((file) =>
+            injectScriptToActivateTab({ file }),
+          );
         },
         // timeout: 5000,
       });

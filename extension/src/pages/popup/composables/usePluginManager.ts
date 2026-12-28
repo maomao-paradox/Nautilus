@@ -6,7 +6,7 @@
  * @description React 版插件配置管理 Hook
  */
 import { useState } from "react";
-import { appConfigKey } from "@/config";
+import { appConfigKey } from "@/config/const";
 import { storage } from "@/stores";
 import { type ModuleConfigMap } from "@/types";
 import { defaultModuleConfigs, resolveHovermenuConfig } from "@/modules";

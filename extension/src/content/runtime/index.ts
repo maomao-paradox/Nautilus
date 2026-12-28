@@ -1,10 +1,16 @@
 import { storage } from "@/stores";
-import { equalDomain, parseDomains, getChunkFileMap } from "@/utils";
-import { whenDomReady } from "@/document-api";
+import {
+  equalDomain,
+  parseDomains,
+  getChunkFileMap,
+  getMainWorldScript,
+} from "@/utils";
+import { injectScriptToActivateTab, whenDomReady } from "@/document-api";
 import messenger from "@/message";
 import type { ExtMessage, ModuleConfigMap } from "@/types";
 import { defaultModuleConfigs } from "@/modules/index";
-import { appConfigKey, contentModules, domainConfigsKey } from "@/config";
+import { appConfigKey, domainConfigsKey } from "@/config/const";
+import { contentModules } from "@/config";
 import { createModuleManager } from "./module-manager";
 import { channel, type GodOptions } from "@/modules/godMode/options";
 import {
@@ -15,6 +21,7 @@ import { createPageTools } from "./page-tools";
 import { installTopFrameEventBridge } from "./iframe-event-bridge";
 import { initializeShadowMessage } from "./shadow-message";
 import { initializeWebpageMouseTrail } from "./mouse-trail";
+import { initializeEyeCareReminder } from "./eye-care";
 
 const getCurrentPort = (): string => {
   const { port, protocol } = new URL(window.location.origin);
@@ -232,7 +239,14 @@ export const initializeContent = async (ctx: AppContext): Promise<void> => {
 
   whenDomReady(async () => {
     initializeShadowMessage(ctx);
+    // 创建阴影 DOM 并注入主世界脚本
+    await injectScriptToActivateTab({
+      file: await getMainWorldScript("nightingale-widget"),
+    });
+    // 初始化鼠标轨迹
     await initializeWebpageMouseTrail();
+    // 护眼提示：按 popup 开关启停 15 分钟定时器，到时强制弹出倒计时弹窗
+    await initializeEyeCareReminder();
     await loadAppOptions(moduleManager.applyConfig);
     // 广告拦截属于扩展默认能力（不再提供独立开关），始终加载并应用当前站点规则
     const adBlocker = await moduleManager.getOrLoadModule("adBlocker");

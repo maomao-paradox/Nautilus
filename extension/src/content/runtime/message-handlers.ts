@@ -2,7 +2,7 @@ import { storage } from "@/stores";
 import type { ContentModuleManager } from "./module-manager";
 import type { PageTools } from "./page-tools";
 import { applyWebpageMouseTrail } from "./mouse-trail";
-import { getAssetsAbstractPathSync } from "@/utils";
+import { getAssetsAbstractPath } from "@/utils";
 import { scanImages } from "@/document-api/image-zip-download";
 
 export type ContentMessageHandler = (
@@ -254,9 +254,12 @@ export const createMessageHandlers = (
 
   extractAccessibilityTree: async (_data, sendResponse) => {
     try {
+      const utilsUrl = await getAssetsAbstractPath(
+        "js/sfs/accessibility-utils",
+      );
       const utilsModule = await import(
         /* @vite-ignore */
-        getAssetsAbstractPathSync("js/sfs/accessibility-utils")
+        utilsUrl
       );
       const utils = utilsModule.default || utilsModule;
 

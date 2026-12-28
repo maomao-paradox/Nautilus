@@ -6,7 +6,8 @@
  * @description React 版域名配置管理 Hook
  */
 import { useCallback, useRef, useState } from "react";
-import { contentDomains, domainConfigsKey } from "@/config";
+import { contentDomains } from "@/config";
+import { domainConfigsKey } from "@/config/const";
 import { storage } from "@/stores";
 
 /**

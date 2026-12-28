@@ -11,7 +11,10 @@
     "test:react": "vitest run",
     "cp": "du -sh dist && rm -rf /mnt/h/my-chrome-extension/* && cp -rf ./dist/ /mnt/h/my-chrome-extension/",
     "zip": "zip -r dist.zip dist/* && mv dist.zip /mnt/h/my-chrome-extension/",
-    "build": "vite build"
+    "build:crx": "vite build",
+    "build:mainworld": "webpack --config webpack.mainworld.config.cjs --mode production",
+    "merge:map": "node scripts/merge-map.cjs",
+    "build": "yarn build:crx && yarn build:mainworld && yarn merge:map"
   },
   "license": "MIT",
   "dependencies": {
@@ -68,8 +71,10 @@
     "@types/topojson-client": "^3.1.5",
     "@vitejs/plugin-react": "^4.3.4",
     "axios": "^1.20.0",
+    "css-loader": "^7.1.5",
     "dependency-cruiser": "^17.3.10",
     "echarts": "^6.1.0",
+    "esbuild-loader": "^4.5.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -79,13 +84,17 @@
     "jiti": "^2.7.0",
     "less": "^4.6.4",
     "puppeteer-core": "^24.36.0",
-    "sass": "^1.102.0",
+    "sass": "^2.3.0",
     "sass-embedded": "^1.100.0",
+    "sass-loader": "^17.2.0",
+    "style-loader": "^4.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.62.0",
     "unplugin-auto-import": "^20.1.0",
     "vite": "^6.0.0",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "webpack": "^5.114.4",
+    "webpack-cli": "^8.0.0"
   },
   "eslintConfig": {
     "root": true,

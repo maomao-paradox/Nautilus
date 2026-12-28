@@ -10,7 +10,7 @@ import { CameraOutlined } from "@ant-design/icons";
 import TableContainer from "../layout/TableContainer";
 import { useDomainState } from "../composables/useDomainState";
 import type { ExtMessage } from "@/types";
-import { appConfigKey } from "@/config";
+import { appConfigKey } from "@/config/const";
 import "./capture-page.scss";
 
 /**
