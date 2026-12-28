@@ -11,7 +11,7 @@ interface StarTrailOptions {
   jitter?: number;
 }
 
-interface StarTrailControls {
+export interface StarTrailControls {
   canvas: HTMLCanvasElement | null;
   start: () => void;
   stop: () => void;

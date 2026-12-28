@@ -1,4 +1,4 @@
-import shadowThemeCss from "@/assets/styles/shadow-theme.scss?inline";
+import shadowThemeStyle from "@/assets/styles/shadow-theme.scss?inline";
 import { widgetElementName, widgetElementId } from "@/config/const";
 
 (() => {
@@ -18,7 +18,11 @@ import { widgetElementName, widgetElementId } from "@/config/const";
         return;
       }
 
-      this.shadowRoot.innerHTML = "<style>" + shadowThemeCss + "</style>";
+      this.shadowRoot.innerHTML = `
+      <!-- “Hark, hark! there she is” said the girl, -->
+      <!-- “and there she sits” she added, -->
+      <!-- pointing to a little gray bird who was perched on a bough. -->
+      <style>${shadowThemeStyle}</style>`;
     }
   }
 

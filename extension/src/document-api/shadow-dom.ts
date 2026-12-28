@@ -61,7 +61,7 @@ export function injectStyles(
   const styleElement = document.createElement("style");
   styleElement.textContent = styles;
   // 在顶部插入样式，确保覆盖默认样式
-  shadowRoot.insertBefore(styleElement, shadowRoot.firstChild);
+  shadowRoot.appendChild(styleElement);
 }
 
 /**
@@ -108,7 +108,7 @@ export function getModuleContainer(
 
   const container = document.createElement("div");
   container.id = id;
-  container.style.cssText = "position: fixed; z-index: var(--z-index);";
+  container.style.cssText = "position: fixed;";
   return root.appendChild(container);
 }
 

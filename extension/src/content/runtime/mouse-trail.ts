@@ -1,4 +1,7 @@
-import { useStarTrails } from "@/hooks/mouse/useStarTrails";
+import {
+  useStarTrails,
+  type StarTrailControls,
+} from "@/hooks/mouse/useStarTrails";
 import {
   mouseTrailStorageKey,
   normalizeMouseTrailPreference,
@@ -7,13 +10,13 @@ import {
   type MouseTrailPreset,
 } from "@/hooks/mouse/mouseTrailPreference";
 
-let trailControls: ReturnType<typeof useStarTrails> | null = null;
+let trailControls: StarTrailControls | null = null;
 let storageListenerInstalled = false;
 let activePreset: MouseTrailPreset | null = null;
 
-export const applyWebpageMouseTrail = (
+export const applyWebpageMouseTrail = async (
   preference: MouseTrailPreference | boolean,
-): void => {
+): Promise<void> => {
   const { enabled, preset } = normalizeMouseTrailPreference(preference);
 
   if (enabled) {
@@ -24,7 +27,7 @@ export const applyWebpageMouseTrail = (
     }
 
     if (!trailControls?.isRunning()) {
-      trailControls = useStarTrails({
+      trailControls = await useStarTrails({
         canvasId: "webpage-star-trails-canvas",
         preset,
         maxParticles: 50, // 最大粒子数量
@@ -65,5 +68,5 @@ const installMouseTrailStorageListener = (): void => {
 
 export const initializeWebpageMouseTrail = async (): Promise<void> => {
   installMouseTrailStorageListener();
-  applyWebpageMouseTrail(await readStoredMouseTrailPreference());
+  await applyWebpageMouseTrail(await readStoredMouseTrailPreference());
 };

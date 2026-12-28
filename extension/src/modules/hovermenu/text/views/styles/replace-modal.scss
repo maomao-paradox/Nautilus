@@ -13,6 +13,7 @@
   justify-content: center;
   z-index: 9999999;
   animation: fadeIn 0.2s ease;
+  pointer-events: auto;
 }
 
 @keyframes fadeIn {
@@ -40,7 +41,9 @@
   background: rgba(255, 255, 255, 0.98);
   color: var(--replace-text);
   backdrop-filter: blur(18px) saturate(1.2);
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26), 0 4px 18px rgba(13, 148, 136, 0.12);
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.26),
+    0 4px 18px rgba(13, 148, 136, 0.12);
   overflow: hidden;
   animation: slideUp 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", Arial, sans-serif;
@@ -63,7 +66,6 @@
 }
 
 @keyframes modalShake {
-
   0%,
   100% {
     transform: translateX(0);
@@ -132,7 +134,10 @@
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
   margin-top: -2px;
 }
 
@@ -187,7 +192,10 @@
   font-family: "SF Mono", "Monaco", "Consolas", monospace;
   font-size: 13px;
   outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
   box-sizing: border-box;
 }
 
@@ -234,7 +242,10 @@
   border-radius: 4px;
   background: #ffffff;
   border: 1px solid rgba(15, 118, 110, 0.25);
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
   flex-shrink: 0;
   position: relative;
 }
@@ -245,7 +256,7 @@
 }
 
 .replace-modal__checkbox input:checked + .replace-modal__checkbox-box::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 5px;
   top: 1px;
@@ -286,7 +297,12 @@
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
   letter-spacing: 0;
 }
 
