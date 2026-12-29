@@ -324,6 +324,20 @@ await chrome.runtime.sendMessage({
 />
 ```
 
+### hovermenu 模块系统合并：单入口、单 React root
+
+2026-12-29
+
+重构
+
+- 将物理合并后仍保留两套入口的轮盘与文本工具彻底整合：`hovermenu` 现在只有一个模块入口 `index.ts` 和一个 React 入口 `App.tsx`，文本面板不再创建独立 React root。
+
+a. 新增 `text-features.ts` 承接文本工具组构建、翻译流式会话、书签保存与选区主题样式；新增 `bookmark-tools.ts` 承接书签转换与存储监听；`text-utils/` 仅保留 `findAndReplaceDOMText`、`textarea-ai-utils` 与 `useTextareaAIFill` 等纯工具。
+b. `App.tsx` 在同一棵 React 树内组合 `HoverMenu` 与 `TextSection`，面板命令通过 `onPanelsReady` 注册到 `TextFeatures`，未就绪命令进入暂存队列；`index.ts` 统一负责 Shadow DOM、聚合样式注入与 enable/disable 生命周期。
+c. textarea AI 统一为 React 实现（`TextareaAIControls/Button/PromptDialog`），修复 `@/hooks/useTextareaAIFill`、`@/utils/textarea-ai-utils` 两个不存在的路径引用以及 `TextSection` 中未定义的 `root`/`loadAIConfig`；删除重复的旧命令式 `text-utils/textarea-ai.ts` 与第二入口 `text-utils/index.ts`。
+d. `styles/app.scss` 只聚合当前组件实际使用的样式（轮盘、Carousel、文本面板），旧 dock/Miku/径向菜单/收藏站点样式不再纳入；影响文件：`src/modules/hovermenu/`（`index.ts`、`App.tsx`、`text-features.ts`、`bookmark-tools.ts`、`components/`、`text-utils/`、`styles/app.scss`）。
+e. 相关测试：新增 `test/react-hovermenu-merge.spec.tsx`；更新 `react-sidebar-App.spec.ts`、`react-sidebar-chat-inject.spec.ts`、`react-sidebar-HoverMenu.spec.ts`、`react-TranslationPanel/CommentModal/CommentDisplay/ReplaceModal.spec.tsx` 路径与 widget host 适配；删除已无对应组件的 `react-sidebar-RadialSubMenu.spec.tsx`；顺带修复 `react-sidebar-tools-update.spec.ts` 中 `appConfigKey` 的过期导入。
+
 ### file-map 加载契约统一
 
 2026-12-28

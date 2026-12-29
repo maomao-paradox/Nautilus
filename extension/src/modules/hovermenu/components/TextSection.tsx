@@ -7,7 +7,8 @@ const TranslationPanel = lazy(() => import("./TranslationPanel"));
 const ReplaceModal = lazy(() => import("./ReplaceModal"));
 const CommentModal = lazy(() => import("./CommentModal"));
 const CommentDisplay = lazy(() => import("./CommentDisplay"));
-const TextareaAIControls = lazy(() => import("./TextareaAIControls"));
+// AI 圆点是模块启用即需存在的常驻能力，静态导入避免懒加载时序导致挂载延迟
+import TextareaAIControls from "./TextareaAIControls";
 const getCommentStorage = async () => (await import("@/services/commentStorage")).CommentStorage;
 
 export type RangeInfo = Required<NonNullable<Comment["rangeInfo"]>>;
@@ -32,6 +33,14 @@ export interface TextPanelActions {
   shakeTranslation(sourceText: string): boolean;
   showComment(text: string, rangeInfo: RangeInfo): void;
   showReplace(text: string): void;
+}
+
+/** TextSection（文本面板宿主）Props */
+export interface TextSectionProps {
+  /** 是否挂载 textarea AI 圆点与提示词弹窗 */
+  textareaAI?: boolean;
+  /** AI 提示词弹窗的 portal 目标（Shadow DOM 或容器） */
+  root?: ShadowRoot | HTMLElement | null;
 }
 
 function findCommentRange(comment: Comment): Range | null {
@@ -78,7 +87,8 @@ interface CommentDraft {
 }
 
 /** 常驻面板宿主；不读取选区，也不渲染独立工具栏。 */
-const App = forwardRef<TextPanelActions>(function TextPanels(_, ref) {
+const TextSection = forwardRef<TextPanelActions, TextSectionProps>(
+  function TextPanels({ textareaAI = true, root = null }, ref) {
   const [translations, setTranslations] = useState<Translation[]>([]);
   const translationSources = useRef(new Map<string, string>());
   const [replaceText, setReplaceText] = useState("");
@@ -240,7 +250,7 @@ const App = forwardRef<TextPanelActions>(function TextPanels(_, ref) {
 
   return (
     <Suspense fallback={null}>
-      <TextareaAIControls root={root} loadAIConfig={loadAIConfig} toast={toast} />
+      {textareaAI && root ? <TextareaAIControls root={root} /> : null}
       {translations.map((panel) => (
         <TranslationPanel
           key={panel.messageId}
@@ -277,6 +287,7 @@ const App = forwardRef<TextPanelActions>(function TextPanels(_, ref) {
       />}
     </Suspense>
   );
-});
+  },
+);
 
-export default App;
+export default TextSection;

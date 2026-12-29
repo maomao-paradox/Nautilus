@@ -1,13 +1,16 @@
 /**
- * Sidebar 应用聚合样式
- * 通过 ?inline 导入为字符串，注入到 shadow root
- * 避免 Vite CSS 代码分割创建 <link> 标签导致相对路径请求失败
+ * hovermenu 唯一聚合样式入口
+ * 通过 ?inline 导入为字符串，注入到 shadow root，
+ * 避免 Vite CSS 代码分割创建 <link> 标签导致相对路径请求失败。
  *
- * 顺序：先 hover-menu（历史保留），再 miku-chat-window，然后 carousel / radial-sub-menu / compass-menu
+ * 合并后只保留当前 React 组件实际使用的样式：
+ * - compass-menu：右键轮盘（HoverMenu 的 .pie-* 结构）
+ * - carousel：SimpleCarousel
+ * - text-section：文本面板聚合（AI 弹窗 / 替换 / 留言 / 翻译）
+ *
+ * 旧版 dock、Miku 对话窗、径向子菜单、收藏站点样式已随对应组件
+ * 迁移到 sidebarChat 或被轮盘取代，不再纳入本聚合入口。
  */
-@use "./hover-menu.scss";
-@use "./miku-chat-window.scss";
-@use "./carousel.scss";
-@use "./radial-sub-menu.scss";
 @use "./compass-menu.scss";
-@use "./favorite-sites.scss";
+@use "./carousel.scss";
+@use "./text-section.scss";

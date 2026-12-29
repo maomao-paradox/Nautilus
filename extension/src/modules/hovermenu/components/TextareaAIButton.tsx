@@ -1,6 +1,9 @@
-// src/components/TextareaAIButton.tsx
+/** textarea 旁的 AI 填充圆点按钮，状态来自 textarea 上的 data 属性。 */
 import React, { useEffect, useState } from "react";
-import { getTextareaState, type TextareaAIState } from "@/utils/textarea-ai-utils";
+import {
+  getTextareaState,
+  type TextareaAIState,
+} from "../text-utils/textarea-ai-utils";
 
 interface Props {
   textarea: HTMLTextAreaElement;

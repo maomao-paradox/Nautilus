@@ -17,7 +17,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import type { Tool } from "@/types";
-import HoverMenu from "@/modules/hovermenu/HoverMenu";
+import HoverMenu from "@/modules/hovermenu/components/HoverMenu";
 import ChatHoverMenu from "@/modules/sidebarChat/HoverMenu";
 
 /** 按下点 */

@@ -57,10 +57,29 @@ const releaseAt = (p: { x: number; y: number }) =>
 const filledCount = (container: HTMLElement, ring: "l1" | "l2"): number =>
   container.querySelectorAll(`.pie-sector--${ring}:not(.is-empty)`).length;
 
+/**
+ * 安装生产环境由 main-world 异步注册的 widget host。
+ * refreshShadowContext 依赖 nightingale-liz#nightingale 及其 shadowRoot，
+ * 测试中同步创建，避免等待 10 次重试后抛错。
+ */
+const ensureWidgetHost = (): ShadowRoot => {
+  let host = document.querySelector(
+    "nightingale-liz#nightingale",
+  ) as HTMLElement | null;
+  if (!host) {
+    host = document.createElement("nightingale-liz");
+    host.id = "nightingale";
+    document.body.appendChild(host);
+    host.attachShadow({ mode: "open" });
+  }
+  return host.shadowRoot!;
+};
+
 beforeEach(() => {
   if (!chrome.runtime.sendMessage) {
     chrome.runtime.sendMessage = vi.fn();
   }
+  ensureWidgetHost();
 });
 
 afterEach(() => {
@@ -184,7 +203,7 @@ describe("SidebarApp", () => {
   });
 
   it("六格已满时为文本工具保留一格，并在松开时使用按下时的选区", async () => {
-    const { default: TextFeatures } = await import("@/modules/hovermenu/text");
+    const { default: TextFeatures } = await import("@/modules/hovermenu/text-features");
     const textFeatures = new TextFeatures();
     const copy = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     const tools = Array.from({ length: 6 }, (_, i) => ({
@@ -230,7 +249,7 @@ describe("SidebarApp", () => {
   });
 
   it("自定义文本动作使用快照，并保留其他默认子项", async () => {
-    const { default: TextFeatures } = await import("@/modules/hovermenu/text");
+    const { default: TextFeatures } = await import("@/modules/hovermenu/text-features");
     const handler = vi.fn();
     const textFeatures = new TextFeatures();
     const customTools = [{ id: "custom", label: "自定义文本动作", handler }];
@@ -245,7 +264,7 @@ describe("SidebarApp", () => {
 
   it("侧边栏保存新颜色时同步更新指引线、选区下划线和现有 AI 圆点", async () => {
     const { default: createSidebar } = await import("@/modules/hovermenu");
-    const { shadowRoot } = await import("@/document-api");
+    const { shadowContext } = await import("@/document-api");
     const sidebar = createSidebar(window as unknown as AppContext);
     const { container, getByLabelText } = render(React.createElement("textarea", {
       "aria-label": "正文",
@@ -257,14 +276,15 @@ describe("SidebarApp", () => {
     try {
       await act(async () => { await sidebar.enable({ brandColor: "#123456" }); });
       openPie();
-      const line = shadowRoot!.querySelector(".pie-band__line")!;
+      const shadowRoot = shadowContext.shadowRoot!;
+      const line = shadowRoot.querySelector(".pie-band__line")!;
       const dot = container.querySelector(".textarea-ai-dot")!;
       expect(sidebar._container?.style.getPropertyValue(brandColor)).toBe("#123456");
       expect(window.getComputedStyle(dot).getPropertyValue(brandColor)).toBe("#123456");
       expect(document.head.textContent).toContain("underline wavy #123456");
 
       await act(async () => { await sidebar.enable({ brandColor: "#ab9876" }); });
-      expect(shadowRoot!.querySelector(".pie-band__line")).toBe(line);
+      expect(shadowContext.shadowRoot!.querySelector(".pie-band__line")).toBe(line);
       expect(container.querySelector(".textarea-ai-dot")).toBe(dot);
       expect(sidebar._container?.style.getPropertyValue(brandColor)).toBe("#ab9876");
       expect(window.getComputedStyle(dot).getPropertyValue(brandColor)).toBe("#ab9876");
@@ -290,7 +310,7 @@ describe("SidebarApp", () => {
 
   it("禁用侧边工具栏后卸载轮盘与文本面板", async () => {
     const { default: createSidebar } = await import("@/modules/hovermenu");
-    const { shadowRoot } = await import("@/document-api");
+    const { shadowContext } = await import("@/document-api");
     const sidebar = createSidebar(window as unknown as AppContext);
     const { container, getByLabelText } = render(React.createElement("textarea", {
       "aria-label": "正文",
@@ -305,16 +325,21 @@ describe("SidebarApp", () => {
       await act(async () => { await sidebar.enable({ textareaAI: false }); });
       expect(aiButton()).toBeNull();
       openPie();
-      expect(shadowRoot?.querySelector('[role="menu"]')).toBeTruthy();
-      expect(shadowRoot?.getElementById("shadow-app-sidebar-text")).toBeTruthy();
+      expect(shadowContext.shadowRoot?.querySelector('[role="menu"]')).toBeTruthy();
+      // 合并后文本面板与轮盘共用唯一挂载容器
+      expect(
+        shadowContext.shadowRoot?.getElementById("shadow-app-hovermenu"),
+      ).toBeTruthy();
       await act(async () => { await sidebar.enable({ textareaAI: true }); });
       expect(aiButton()).toBeTruthy();
     } finally {
       act(() => sidebar.disable());
     }
     openPie();
-    expect(shadowRoot?.querySelector('[role="menu"]')).toBeNull();
-    expect(shadowRoot?.getElementById("shadow-app-sidebar-text")).toBeNull();
+    expect(shadowContext.shadowRoot?.querySelector('[role="menu"]')).toBeNull();
+    expect(
+      shadowContext.shadowRoot?.getElementById("shadow-app-hovermenu"),
+    ).toBeNull();
     expect(aiButton()).toBeNull();
   });
 

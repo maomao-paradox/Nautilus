@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
 import { act, render, fireEvent, screen } from '@testing-library/react';
-import ReplaceModal from '@/modules/hovermenu/text/views/ReplaceModal';
+import ReplaceModal from '@/modules/hovermenu/components/ReplaceModal';
 
 describe('ReplaceModal 组件', () => {
   beforeEach(() => {

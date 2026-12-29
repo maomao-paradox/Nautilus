@@ -7,6 +7,7 @@
 - `UPDATE_TOOLBAR_TOOLS` 调用 `hovermenu.updateTextTools(tools)`，不会覆盖 `UPDATE_SIDEBAR_TOOLS` 管理的普通侧边工具。
 - `VITE_APP_DOMAIN` 和 `appConfig` 统一使用 `hovermenu`，运行时标识为 `__APP_HOVERMENU`。旧环境值 `sidebarTools` 会映射到新名称；存储优先读取新键，缺失时沿用旧键的开关和选项，设置页只保存新键。
 - `textSelectionToolbar`、`floatingball`、`menu` 不再注册或打包；未设置轮盘主题色时仍可沿用旧 `textSelectionToolbar` 的主题色。
+- 模块内部已系统合并：仅 `index.ts`（唯一模块入口）与 `App.tsx`（唯一 React 入口），文本面板由 `text-features.ts` 编排并与轮盘共用同一 React root；书签逻辑在 `bookmark-tools.ts`，AI 填充工具在 `text-utils/`。
 
 ## popup
 

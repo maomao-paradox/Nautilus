@@ -1,23 +1,40 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { createRoot } from "react-dom/client";
-import { shadowRoot } from "@/document-api";
+import { shadowRoot, shadowContext } from "@/document-api";
 import createChat from "@/modules/sidebarChat";
 import createMenu from "@/modules/hovermenu";
 
-vi.mock("@/document-api", async () => ({
-  ...(await import("@/document-api/shadow-dom")),
-  shadowRoot: document.createElement("div").attachShadow({ mode: "open" }),
-  injectStyles: vi.fn(),
-}));
+vi.mock("@/document-api", async () => {
+  const actual = await import("@/document-api/shadow-dom");
+  // 与生产 widget host 等价的独立 ShadowRoot，测试中同步可用
+  const testShadowRoot = document
+    .createElement("div")
+    .attachShadow({ mode: "open" });
+  const context = { shadowHost: null, shadowRoot: testShadowRoot };
+  return {
+    ...actual,
+    shadowRoot: testShadowRoot,
+    shadowContext: context,
+    // sidebarChat 同步读取 getShadowContext；hovermenu 走 refreshShadowContext
+    getShadowContext: vi.fn(() => context),
+    refreshShadowContext: vi.fn(async () => context),
+    injectStyles: vi.fn(),
+  };
+});
+
 vi.mock("react-dom/client", () => ({
   createRoot: vi.fn(() => ({ render: vi.fn(), unmount: vi.fn() })),
 }));
 vi.mock("@/modules/hovermenu/App", () => ({ default: () => null }));
-vi.mock("@/modules/hovermenu/text", () => ({
+// 合并后文本编排器位于 text-features.ts，且不再拥有独立 React root
+vi.mock("@/modules/hovermenu/text-features", () => ({
   default: class {
-    enable = vi.fn();
-    disable = vi.fn();
+    start = vi.fn();
+    stop = vi.fn();
+    updateOptions = vi.fn();
     updateTools = vi.fn();
+    attachPanels = vi.fn();
+    createToolGroup = vi.fn();
   },
 }));
 vi.mock("@/modules/sidebarChat/App", () => ({ default: () => null }));
@@ -27,6 +44,7 @@ vi.mock("@/config", () => ({ appConfigKey: "config", shadowHostId: "test-shadow"
 
 afterEach(() => {
   shadowRoot!.replaceChildren();
+  shadowContext.shadowRoot?.replaceChildren();
   vi.clearAllMocks();
 });
 

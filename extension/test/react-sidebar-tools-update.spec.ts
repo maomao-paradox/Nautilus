@@ -5,7 +5,8 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { appConfigKey, appModules } from "@/config";
+import { appModules } from "@/config";
+import { appConfigKey } from "@/config/const";
 import { createMessageHandlers } from "@/content/runtime/message-handlers";
 import { createModuleManager, type ContentModuleManager } from "@/content/runtime/module-manager";
 import type { PageTools } from "@/content/runtime/page-tools";

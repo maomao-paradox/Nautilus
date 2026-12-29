@@ -1,5 +1,16 @@
-import { createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
+/**
+ * 文本工具编排器（由旧 textSelectionToolbar 模块迁移并与轮盘模块合并）。
+ *
+ * 职责：
+ * - 构建「文本工具」一级扇区（复制 / 留言 / 搜索 / 问AI / 书签 / 替换 + 自定义项）；
+ * - 编排翻译流式面板与书签保存；
+ * - 维护选区高亮与 textarea AI 圆点的主题色样式（注入 document.head）。
+ *
+ * 合并后不再拥有独立的 React root：文本面板由唯一的 App.tsx 渲染，
+ * 面板动作通过 attachPanels 注册进来。
+ * @author Vivy
+ * @date 2026-12-29
+ */
 import {
   BookOutlined,
   CopyOutlined,
@@ -9,20 +20,18 @@ import {
   SearchOutlined,
   TranslationOutlined,
 } from "@ant-design/icons";
-import { getShadowContext, toast } from "@/document-api";
+import { toast } from "@/document-api";
 import { trackTextAction } from "@/services/achievements";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
 import { loadAIConfig } from "@/service-worker/chrome-api/ai-config";
 import type { Tool, TextTool } from "@/types";
 import { generateId } from "@/utils";
 import { normalizeSidebarBrandColor } from "@/modules";
-import App, {
-  type RangeInfo,
-  type TextPanelActions,
-  type TranslationPosition,
-} from "../components/TextSection";
-import { TextareaAIControls } from "./textarea-ai";
-import panelStyles from "../styles/text-section.scss?inline";
+import type {
+  RangeInfo,
+  TextPanelActions,
+  TranslationPosition,
+} from "./components/TextSection";
 
 export interface TextSelectionSnapshot {
   text: string;
@@ -31,7 +40,7 @@ export interface TextSelectionSnapshot {
   rect?: DOMRectReadOnly;
 }
 
-interface TextFeaturesOptions {
+export interface TextFeaturesOptions {
   brandColor?: string;
   textareaAI?: boolean;
 }
@@ -122,82 +131,58 @@ function getTranslationPosition(rect?: DOMRectReadOnly): TranslationPosition {
   };
 }
 
-/** 文本功能由侧边栏提供选区；仅挂载面板和 textarea AI，不安装选区监听。 */
+/** 文本功能编排器：只负责数据与动作，UI 由统一的 App 渲染。 */
 export default class TextFeatures {
-  private root: Root | null = null;
-  private container: HTMLElement | null = null;
-  private selectionStyle: HTMLStyleElement | null = null;
-  private textareaAI: TextareaAIControls | null = null;
+  /** 文本面板命令句柄，App 挂载 TextSection 后注册 */
   private panelActions: TextPanelActions | null = null;
+  /** 面板未就绪时暂存的命令，注册后按序回放 */
   private pendingPanelActions: Array<(panels: TextPanelActions) => void> = [];
   private lifecycle: AbortController | null = null;
+  /** 注入到 document.head 的选区/圆点主题样式 */
+  private selectionStyle: HTMLStyleElement | null = null;
   private customTools: CustomTextTool[] = [];
   private options: TextFeaturesOptions = {};
 
-  async enable(ctx: AppContext, options?: TextFeaturesOptions): Promise<void> {
-    const { shadowRoot } = getShadowContext();
-    if (ctx.self !== ctx.top || !shadowRoot) return;
+  /** 启用时启动生命周期（幂等，重复启用只更新选项）。 */
+  start(ctx: AppContext, options?: TextFeaturesOptions): void {
+    // 仅主页面运行；模块入口已做过一次判断，这里保留兜底。
+    if (ctx.self !== ctx.top) return;
     this.options = { ...this.options, ...options };
     if (this.lifecycle) {
-      if (this.container) this.applyOptions();
+      this.applyOptions();
       return;
     }
-    const { signal } = (this.lifecycle = new AbortController());
-    const mount = () => {
-      if (signal.aborted || !shadowRoot || !document.body) return;
-      const container = document.createElement("div");
-      container.id = "shadow-app-sidebar-text";
-      container.style.cssText = "position: fixed;";
-      const style = document.createElement("style");
-      style.textContent = panelStyles;
-      shadowRoot.append(style, container);
-      this.container = container;
-      // 样式随容器卸载，React 不接管同级的 style 节点。
-      signal.addEventListener("abort", () => style.remove(), { once: true });
-
-      this.selectionStyle = document.createElement("style");
-      document.head.append(this.selectionStyle);
-      this.applyOptions();
-
-      this.root = createRoot(container);
-      this.root.render(
-        createElement(App, {
-          ref: (panels: TextPanelActions | null) => {
-            this.panelActions = panels;
-            if (panels && !signal.aborted) {
-              for (const action of this.pendingPanelActions.splice(0))
-                action(panels);
-            }
-          },
-        }),
-      );
-    };
-    if (document.body) mount();
-    else
-      document.addEventListener("DOMContentLoaded", mount, {
-        once: true,
-        signal,
-      });
+    this.lifecycle = new AbortController();
+    this.selectionStyle = document.createElement("style");
+    document.head.append(this.selectionStyle);
+    this.applyOptions();
   }
 
-  disable(): void {
+  /** 禁用：中断进行中的流式请求并移除注入到页面的主题样式。 */
+  stop(): void {
     this.lifecycle?.abort();
     this.lifecycle = null;
     this.pendingPanelActions = [];
-    this.textareaAI?.disable();
-    this.textareaAI = null;
-    this.root?.unmount();
-    this.root = null;
     this.panelActions = null;
-    this.container?.remove();
-    this.container = null;
     this.selectionStyle?.remove();
     this.selectionStyle = null;
   }
 
-  private async applyOptions(): Promise<void> {
-    const { shadowRoot } = getShadowContext();
-    if (!shadowRoot) return;
+  /** 运行时更新主题色 / textareaAI 开关。 */
+  updateOptions(options: TextFeaturesOptions): void {
+    this.options = { ...this.options, ...options };
+    if (this.lifecycle) this.applyOptions();
+  }
+
+  /** App 内 TextSection 挂载/卸载时注册或清空面板动作。 */
+  attachPanels(actions: TextPanelActions | null): void {
+    this.panelActions = actions;
+    if (actions) {
+      for (const action of this.pendingPanelActions.splice(0)) action(actions);
+    }
+  }
+
+  private applyOptions(): void {
     const color = normalizeSidebarBrandColor(this.options.brandColor);
     if (this.selectionStyle) {
       // 选区和 textarea 圆点都在网页中，不继承轮盘 Shadow DOM 容器的变量。
@@ -207,16 +192,10 @@ export default class TextFeatures {
         .textarea-ai-dot { --sidebar-brand-color: ${color}; }
       `;
     }
-    if (this.options.textareaAI === false) {
-      this.textareaAI?.disable();
-      this.textareaAI = null;
-    } else if (!this.textareaAI && shadowRoot) {
-      this.textareaAI = new TextareaAIControls(shadowRoot);
-    }
   }
 
   updateTools(tools: Tool[]): void {
-    this.customTools = [...tools];
+    this.customTools = [...tools] as CustomTextTool[];
   }
 
   createToolGroup(selection: TextSelectionSnapshot): Tool | undefined {

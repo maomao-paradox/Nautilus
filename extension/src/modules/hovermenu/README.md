@@ -1,62 +1,67 @@
-## hovermenu（侧边栏工具箱）
+## hovermenu（侧边栏轮盘 + 文本工具）
 
-在扩展中启用侧边工具栏后，按住鼠标右键并拖动即可打开轮盘。若按下时已选中文本，一级菜单会为「文本工具」保留一格；移到该扇区展开原有文本操作，移到子项后松开右键执行。选中文本本身不会弹出工具条。禁用侧边工具栏也会关闭文本面板和 textarea AI 入口。
+在扩展中启用侧边工具栏后，按住鼠标右键并拖动即可打开轮盘。若按下时已选中文本，一级菜单会为「文本工具」保留一格；移到该扇区展开复制、留言、搜索、问 AI、书签、替换等子项，移到子项后松开右键执行。选中文本本身不会弹出工具条。禁用侧边工具栏也会关闭文本面板和 textarea AI 入口。
+
+> 历史上本目录由 `sidebar`（轮盘）与 `textSelectionToolbar`（文本工具）两个模块物理合并而来；2026-12-29 完成系统合并：**只有一个模块入口 `index.ts`、一个 React 入口 `App.tsx`**，文本面板与轮盘运行在同一棵 React 树内，不再有第二个 `createRoot`。
 
 ### 单页 React 插件，通过 Shadow DOM 隔离
 
-> **迁移说明**：本应用已从 Vue 3 单文件组件迁移至 React 18 + TypeScript。
-> 入口由 `createApp` 改为 `createRoot`，样式通过 `?inline` SCSS 注入 Shadow DOM，
-> 避免 Vite CSS 代码分割创建 `<link>` 标签导致相对路径请求失败。
+> 入口由 `createRoot(container).render(<App />)` 挂载；样式通过 `?inline` SCSS 聚合注入 Shadow DOM，避免 Vite CSS 代码分割创建 `<link>` 标签导致相对路径请求失败。
 
 ### 文件结构
 
 ```
 hovermenu/
-├── App.tsx                       # 主组件，组合 HoverMenu 与 SimpleCarousel
-├── HoverMenu.tsx                 # 侧边悬浮菜单 + Miku trigger
-├── MikuChatWindow.tsx            # Miku 角色对话窗口（可拖拽）
-├── index.ts                      # 应用入口（React root + Shadow DOM）
-├── proactive-chat.ts             # 定时生成主动开场白并提醒
+├── index.ts                  # 唯一模块入口：HovermenuModule 生命周期、工具/书签编排、样式注入
+├── App.tsx                   # 唯一 React 入口：HoverMenu 轮盘 + TextSection 文本面板（同一棵树）
+├── text-features.ts          # 文本工具组构建、翻译流式会话、书签保存、选区主题样式
+├── bookmark-tools.ts         # 书签 → 工具转换、存储监听、书签分组去重合并
+├── selection.ts              # 选区快照（含同源 iframe 与 textarea/input 选区）
 ├── components/
-│   ├── SimpleCarousel.tsx        # 简化版轮播（替代 Element Plus el-carousel）
-│   └── AIConversationPlaceholder.tsx  # AIConversation 占位（待迁移）
+│   ├── HoverMenu.tsx         # 右键拖拽轮盘（pie 扇区 + 橡皮筋指引线）
+│   ├── SimpleCarousel.tsx    # 简化版轮播（deprecated，保留回滚）
+│   ├── TextSection.tsx       # 文本面板宿主（翻译/替换/留言/评论 + AI 控件）
+│   ├── TranslationPanel.tsx  # 翻译流式面板
+│   ├── ReplaceModal.tsx      # 文本替换弹窗
+│   ├── CommentModal.tsx      # 留言编辑弹窗
+│   ├── CommentDisplay.tsx    # 留言展示卡片
+│   ├── TextareaAIControls.tsx    # textarea AI 圆点 + 提示词弹窗控制器（React）
+│   ├── TextareaAIButton.tsx      # 圆点按钮
+│   └── TextareaAIPromptDialog.tsx# AI 提示词输入弹窗
+├── text-utils/
+│   ├── findAndReplaceDOMText.ts # DOM 文本替换（TextSection 动态加载）
+│   ├── textarea-ai-utils.ts     # AI 填充的候选判断、提示词、内容归一化等纯函数
+│   └── useTextareaAIFill.tsx    # 流式填充 React Hook
 └── styles/
-    ├── index.scss                # 聚合样式入口（通过 ?inline 注入）
-    ├── hover-menu.scss           # HoverMenu 样式
-    ├── miku-chat-window.scss     # MikuChatWindow 样式
-    └── carousel.scss             # SimpleCarousel 样式
+    ├── app.scss              # 唯一聚合样式入口（?inline 注入）
+    ├── compass-menu.scss     # 轮盘 pie-* 样式
+    ├── carousel.scss         # SimpleCarousel 样式
+    ├── text-section.scss     # 文本面板样式聚合
+    ├── translation-panel.scss
+    ├── replace-modal.scss
+    ├── comment-modal.scss
+    ├── comment-display.scss
+    └── textarea-ai.scss      # AI 提示词弹窗样式（圆点样式在 assets/styles 下，注入 document.head）
 ```
+
+旧版 dock、Miku 对话窗、径向子菜单、收藏站点等样式已随对应能力迁移到 `sidebarChat` 或被轮盘取代，不再纳入 `app.scss` 聚合。
 
 ### 入口交互
 
-- 工具入口使用 `public/imgs/miku.png`；AI 处于生气心情时切换为 `public/imgs/miku_angry.png`。
-- 鼠标靠近浏览器右侧边缘时，Miku 图片会从右侧滑出，同时展开侧边栏工具。
-- 点击图片会打开或收起 Miku 角色对话窗口。
-- 侧边栏启用期间会随机间隔 0.5–20 分钟触发 AI 主动对话；后台 alarm 通过开关和作息检查后，立即让 dock 滑出提醒 2 秒，再生成并保存开场白。模型不可用时使用本地问候模板。禁用侧边栏会停止后续触发。
-- 主动聊天与用户普通聊天使用相同的对话记忆规则：携带最近 24 小时内最新的 5 个完整对话片段，按时间顺序展示。
-- 对话链路内置 MCP 工具（JSON-RPC 2.0）。当前提供 `set_next_proactive_interval`，
-  由模型在 function_call 中调用，后台直接执行并调整下一次主动消息间隔；
-  工具调用轮不写入记忆，也不在聊天窗口中显示。
-- 对话窗口原复用 `AIConversation` 流式对话组件，迁移期间以 `AIConversationPlaceholder` 占位，
-  后续将 `floatingball/views/AIConversation.vue` 完整迁移到 React 后替换。
-- Miku 对话窗口左侧图片上方预留音乐播放器控制区，提供上一首、播放/暂停、下一首三个图标按钮；
-  播放器下方有旋转光盘，播放时旋转，暂停时停在当前角度。当前仅维护播放按钮的本地切换状态，
-  音频播放逻辑可在后续接入。
+- 右键按下不移动不唤起；移动超过 6px 阈值后在按下点展开轮盘，松开在扇区上执行动作。
+- 一级菜单固定 6 格、二级固定 12 格；为文本工具保留一格（插在倒数第二个位置），超量截断并在中心孔提示数量。
+- 自定义文本动作通过 `UPDATE_TOOLBAR_TOOLS`（`hovermenu.updateTextTools`）下发，不覆盖 `UPDATE_SIDEBAR_TOOLS` 管理的普通工具。
+- textarea AI 圆点由 `TextareaAIControls` 扫描可填 textarea 后 portal 挂载，主题色通过 `document.head` 中的 `.textarea-ai-dot { --sidebar-brand-color }` 规则生效；`textareaAI: false` 时整个控件不挂载。
+- 文本面板命令（翻译/留言/替换）由 `App` 通过 `onPanelsReady` 注册到 `TextFeatures`；面板未挂载时命令进入暂存队列，注册后按序回放。
 
 ### 关键技术决策
 
-| 项目 | Vue 版 | React 版 |
-| --- | --- | --- |
-| 入口 | `createApp(App, props)` | `createRoot(container).render(<App />)` |
-| 样式 | `injectCssDom(chrome-extension://)` | `injectStyles(shadowRoot, scss?inline)` |
-| 事件总线 | `eventManager.useBus(name, cb)` | `bus.on(name, cb)` / `bus.off` |
-| 拖拽 | `Draggable` (Vue) | `Draggable` (React, `@/assets/components/react-index`) |
-| 轮播 | `MACarousel` (Element Plus) | `SimpleCarousel` (原生 React) |
-| 图标 | `?component` SVG | Ant Design Icons |
-| AI 对话 | `AIConversation.vue` | `AIConversationPlaceholder`（占位） |
-
-### 已知 TODO
-
-- [ ] 将 `floatingball/views/AIConversation.vue`（1474 行）迁移到 React，
-  替换 `components/AIConversationPlaceholder.tsx`
-- [ ] 接入实际音频播放逻辑（previous/next 当前仅切换状态）
+| 项目 | 方案 |
+| --- | --- |
+| 入口 | 单一 `createRoot(container).render(<App />)`，模块管理器只加载 `index.ts` |
+| 样式 | `injectStyles(shadowRoot, app.scss?inline)`；页面级选区/圆点变量注入 `document.head` |
+| 事件总线 | `bus.on("update:sidebar:tools")` / `bus.off` |
+| 文本面板 | 与轮盘同树，`TextSection` 以 ref 暴露 `TextPanelActions` |
+| textarea AI | React 实现（Hook + portal 圆点），不再保留命令式重复实现 |
+| 拖拽 | 原生鼠标事件 + refs 直写 SVG，避免高频 setState |
+| 图标 | Ant Design Icons；字符串/元素/组件三种 icon 形态由 `renderIcon` 兜底 |

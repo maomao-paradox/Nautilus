@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
-import CommentDisplay, { formatTime } from '@/modules/hovermenu/text/views/CommentDisplay';
+import CommentDisplay, { formatTime } from '@/modules/hovermenu/components/CommentDisplay';
 import type { Comment } from '@/services/commentStorage';
 
 // Mock Comment 类型

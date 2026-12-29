@@ -1,24 +1,22 @@
-// src/components/TextareaAIControls.tsx
+/**
+ * textarea AI 控制器（React 版）：
+ * 扫描页面中的可填 textarea，通过 portal 在其旁边挂载圆点按钮，
+ * 点击后在 Shadow DOM 内渲染提示词弹窗并流式填充。
+ * 圆点样式注入 document.head（按钮位于宿主网页中）。
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useTextareaAIFill } from "@/hooks/useTextareaAIFill";
+import { useTextareaAIFill } from "../text-utils/useTextareaAIFill";
 import { TextareaAIButton } from "./TextareaAIButton";
 import { TextareaAIPromptDialog } from "./TextareaAIPromptDialog";
-import { isTextareaCandidate } from "@/utils/textarea-ai-utils";
+import { isTextareaCandidate } from "../text-utils/textarea-ai-utils";
+import { loadAIConfig } from "@/service-worker/chrome-api/ai-config";
+import { toast } from "@/document-api";
 import dotStyle from "@/assets/styles/textarea-ai-dot.scss?inline";
 
 interface Props {
-  /** 挂载圆点按钮和弹窗的 ShadowRoot（或 document.body） */
+  /** 挂载提示词弹窗的 ShadowRoot（或容器元素） */
   root: ShadowRoot | HTMLElement;
-  /** 加载 AI 配置 */
-  loadAIConfig: () => Promise<{
-    provider: string;
-    modelId: string;
-    apiKey: string;
-    apiBaseUrl: string;
-    systemPrompt?: string;
-  }>;
-  toast?: { success: (msg: string) => void; warn: (msg: string) => void };
 }
 
 interface DialogState {
@@ -26,11 +24,7 @@ interface DialogState {
   initialPrompt: string;
 }
 
- const TextareaAIControls: React.FC<Props> = ({
-  root,
-  loadAIConfig,
-  toast,
-}) => {
+const TextareaAIControls: React.FC<Props> = ({ root }) => {
   const [textareas, setTextareas] = useState<HTMLTextAreaElement[]>([]);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const { generating, fillTextareaElement } = useTextareaAIFill({

@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
 import { act, render, fireEvent, screen } from '@testing-library/react';
-import TranslationPanel from '@/modules/hovermenu/text/views/TranslationPanel';
+import TranslationPanel from '@/modules/hovermenu/components/TranslationPanel';
 
 describe('TranslationPanel 组件', () => {
   beforeEach(() => {

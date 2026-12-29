@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
-import CommentModal from '@/modules/hovermenu/text/views/CommentModal';
+import CommentModal from '@/modules/hovermenu/components/CommentModal';
 
 describe('CommentModal 组件', () => {
   beforeEach(() => {
