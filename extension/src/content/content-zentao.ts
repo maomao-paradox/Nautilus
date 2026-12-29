@@ -9,10 +9,9 @@
 
 import { injectScriptToActivateTab } from "@/document-api";
 import messenger from "@/message";
-import { waitForSelector } from "await-element";
+import { observeElements } from "await-element";
 import { ExtMessage } from "@/types";
 import { getMainWorldScript } from "@/utils";
-import { sendMessageToBackground } from "@/message/message";
 import { createContentFeatureRegistry } from "./runtime/content-feature-manager";
 
 const convertToCSV = (data: any[]): string => {
@@ -259,31 +258,6 @@ const initializeZentaoContent = (ctx: AppContext, config = {}) => {
   //     iframeSelector: "#appIframe-qa",
   //   });
 
-  //   // waitForSelector({
-  //   //   selector:
-  //   //     "#mainContent > div.main-col.col-8 > div.main-actions > div > a:nth-child(3)",
-  //   //   iframeSelector: "#appIframe-qa",
-  //   //   useMutationObserver: true,
-  //   //   filter: (el) =>
-  //   //     el.firstElementChild?.classList.contains("icon-testtask-runCase"),
-  //   //   callback: (el: HTMLElement) => {
-  //   //     const newEl = el.cloneNode(true) as HTMLElement;
-  //   //     newEl.lastElementChild!.innerHTML = "自动化执行";
-  //   //     newEl.removeAttribute("href");
-  //   //     newEl.onclick = async () => {
-  //   //       sendMessageToBackground({
-  //   //         type: "CREATE_TAB_WITH_SCRIPT",
-  //   //         payload: {
-  //   //           url: "https://baidu.com",
-  //   //           scriptPath: "js/sfs/test.js",
-  //   //         },
-  //   //       });
-  //   //     };
-  //   //     el.after(newEl);
-  //   //   },
-  //   // });
-  // };
-
   return {};
 };
 
@@ -296,12 +270,12 @@ export default (ctx: AppContext, config = {}) => {
     "zentao.contentReplace",
     "内容批量替换",
     async () => {
-      waitForSelector({
+      observeElements({
         selector: [
           "#dataform > div > div.side-col.col-4 > div.cell",
           "#dataform > table > tfoot",
         ],
-        iframeSelector: "#appIframe-qa",
+        containerSelector: "#appIframe-qa",
         useMutationObserver: true,
         initCallback: () =>
           void getMainWorldScript("zentao-content-replace").then((file) =>
@@ -324,10 +298,10 @@ export default (ctx: AppContext, config = {}) => {
   );
 
   featureRegistry.register("zentao.record", "录制", async () => {
-    waitForSelector({
+    observeElements({
       selector:
         "#mainContent > div.main-col.col-8 > div.main-actions > div > a:nth-child(3)",
-      iframeSelector: "#appIframe-qa",
+      containerSelector: "#appIframe-qa",
       useMutationObserver: true,
       filter: (el) =>
         el.firstElementChild?.classList.contains("icon-testtask-runCase") ||
@@ -337,45 +311,46 @@ export default (ctx: AppContext, config = {}) => {
         newEl.lastElementChild!.innerHTML = "录制";
         newEl.removeAttribute("href");
         newEl.onclick = async () => {
-          sendMessageToBackground({
-            type: "CREATE_TAB_WITH_SCRIPT",
-            payload: {
-              url: "https://baidu.com",
-              scriptPath: "js/sfs/test.js",
-            },
-          });
+          ctx.message.info("功能开发中");
+          // sendMessageToBackground({
+          //   type: "CREATE_TAB_WITH_SCRIPT",
+          //   payload: {
+          //     url: "https://baidu.com",
+          //     scriptPath: "js/sfs/test.js",
+          //   },
+          // });
         };
         el.after(newEl);
       },
     });
   });
 
-  featureRegistry.register("zentao.login", "重新登录", async () => {
-    if (location.pathname.includes("user-login")) {
-      console.log("登录页面");
-      const [name, pwd] =
-        document.querySelectorAll<HTMLInputElement>(".form-control");
-      name.value = "anmaoxing";
-      name.dispatchEvent(new Event("keydown", { bubbles: true }));
-      pwd.value = "ANmaoxing123";
-      pwd.dispatchEvent(new Event("keydown", { bubbles: true }));
-      document.getElementById("submit")?.click();
-    } else {
-      console.log("退出登录");
-      fetch("/zentao/user-logout.html", {
-        headers: {
-          accept:
-            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
-          "accept-language": "zh-CN,zh;q=0.9",
-          "upgrade-insecure-requests": "1",
-          cookie:
-            "zentaosid=dq4a1ka522o3vs8jhbn0724rb2; lang=zh-cn; vision=rnd; device=desktop; theme=default; tab=admin; windowWidth=1824; windowHeight=905",
-        },
-        body: null,
-        method: "GET",
-      }).then(() => window.location.reload());
-    }
-  });
+  // featureRegistry.register("zentao.login", "重新登录", async () => {
+  //   if (location.pathname.includes("user-login")) {
+  //     console.log("登录页面");
+  //     const [name, pwd] =
+  //       document.querySelectorAll<HTMLInputElement>(".form-control");
+  //     name.value = "anmaoxing";
+  //     name.dispatchEvent(new Event("keydown", { bubbles: true }));
+  //     pwd.value = "ANmaoxing123";
+  //     pwd.dispatchEvent(new Event("keydown", { bubbles: true }));
+  //     document.getElementById("submit")?.click();
+  //   } else {
+  //     console.log("退出登录");
+  //     fetch("/zentao/user-logout.html", {
+  //       headers: {
+  //         accept:
+  //           "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+  //         "accept-language": "zh-CN,zh;q=0.9",
+  //         "upgrade-insecure-requests": "1",
+  //         cookie:
+  //           "zentaosid=dq4a1ka522o3vs8jhbn0724rb2; lang=zh-cn; vision=rnd; device=desktop; theme=default; tab=admin; windowWidth=1824; windowHeight=905",
+  //       },
+  //       body: null,
+  //       method: "GET",
+  //     }).then(() => window.location.reload());
+  //   }
+  // });
   void featureRegistry.initialize();
   return {};
 };

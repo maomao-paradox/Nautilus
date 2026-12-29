@@ -1,12 +1,4 @@
-/**
- * @author Zero
- * @version v1.0.0
- * @license MIT
- * @sequence X
- * @file src/patch/zentao-content-replace.ts
- * @date 2026-02-05T02:38:01.696Z
- */
-
+// 替换内容组件
 (function () {
   class ZentaoContentReplace extends HTMLElement {
     /**

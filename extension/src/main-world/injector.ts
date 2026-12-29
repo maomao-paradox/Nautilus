@@ -1,10 +1,4 @@
-/**
- * @author 她说喜欢窗外有树的房子
- * @version v1.0.0
- * @license MIT
- * @description 执行内联脚本
- */
-
+// 执行内联脚本
 import { injectScriptKey } from "@/config/const";
 
 (() => {

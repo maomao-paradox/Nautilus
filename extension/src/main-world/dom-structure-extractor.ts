@@ -1,10 +1,4 @@
-/**
- * @author 她说喜欢窗外有树的房子
- * @version v1.0.0
- * @license MIT
- * @description 提取当前网页的 DOM 架构，生成适合 AI 理解的结构化摘要
- */
-
+// 提取当前网页的 DOM 架构，生成适合 AI 理解的结构化摘要
 type DomStructurePrimitive = string | number | boolean | null;
 
 interface DomStructureExtractorOptions {

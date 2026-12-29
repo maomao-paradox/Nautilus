@@ -1,8 +1,9 @@
-import { getShadowContext, toast } from "@/document-api";
+import { getShadowContext,refreshShadowContext, toast } from "@/document-api";
 import { ToastType } from "@/components/toast/main";
 
-export const initializeShadowMessage = (ctx: AppContext): ShadowRoot | null => {
-  const { shadowRoot } = getShadowContext();
+export const initializeShadowMessage = async (ctx: AppContext): Promise<ShadowRoot | null> => {
+
+  const { shadowRoot } = await refreshShadowContext();
 
   if (shadowRoot) {
     const mountPoint = document.createElement("div");

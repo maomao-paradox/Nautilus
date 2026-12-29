@@ -20,9 +20,9 @@ import App, {
   type RangeInfo,
   type TextPanelActions,
   type TranslationPosition,
-} from "./App";
+} from "../components/TextSection";
 import { TextareaAIControls } from "./textarea-ai";
-import panelStyles from "./views/styles/app.scss?inline";
+import panelStyles from "../styles/text-section.scss?inline";
 
 export interface TextSelectionSnapshot {
   text: string;

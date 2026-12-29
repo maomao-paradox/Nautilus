@@ -9,7 +9,7 @@
 
 import { installGlobalLogger } from "@/utils";
 import { installEarlyAdBlocker } from "@/modules/adBlocker/early";
-import "@/main-world/web-mcp.js";
+import { domainConfigsKey } from "@/config/const";
 
 type DomainConfig = {
   enabled?: boolean;
@@ -19,7 +19,6 @@ type DomainConfig = {
 type DomainConfigs = Record<string, DomainConfig | string | undefined>;
 
 const DISABLED_DOMAINS_KEY = "disabledDomains";
-const DOMAIN_CONFIGS_KEY = "domainConfigs";
 const EXTENSION_CONFIGS_KEY = "extensionSettings";
 const ROOT_PERMISSION_KEY = "Eve";
 const LOGGER_TITLE = "ZERO DEBUG";
@@ -92,12 +91,15 @@ const isDomainAllowed = (
 };
 
 const loadRuntime = async (): Promise<void> => {
+  // 只在顶层窗口加载 runtime
   if (window.self === window.top) {
     const { initializeContent } = await import("./runtime");
-    await initializeContent(window as unknown as AppContext);
+    await initializeContent(window as Window & typeof globalThis & AppContext);
+    await import("./runtime/web-mcp");
     return;
   }
 
+  // 其他窗口加载 iframe 事件桥接
   const { installIframeEventBridge } =
     await import("./runtime/iframe-event-bridge");
   installIframeEventBridge(window);
@@ -124,11 +126,11 @@ const loadRuntime = async (): Promise<void> => {
   try {
     const snapshot = await chrome.storage.local.get([
       DISABLED_DOMAINS_KEY,
-      DOMAIN_CONFIGS_KEY,
+      domainConfigsKey,
       EXTENSION_CONFIGS_KEY,
     ]);
     const disabledDomains = snapshot[DISABLED_DOMAINS_KEY] || [];
-    const domainConfigs = (snapshot[DOMAIN_CONFIGS_KEY] || {}) as DomainConfigs;
+    const domainConfigs = (snapshot[domainConfigsKey] || {}) as DomainConfigs;
     const extensionSettings: Record<string, any> =
       snapshot[EXTENSION_CONFIGS_KEY] || {};
 
@@ -140,12 +142,13 @@ const loadRuntime = async (): Promise<void> => {
       disabledDomains.includes(currentDomain)
     ) {
       maLogger.log(`当前域名 ${currentDomain} 已被禁用，跳过注入`);
+      maLogger.log(document.URL);
       return;
     }
 
-    if (!isDomainAllowed(domainConfigs, ROOT_PERMISSION_KEY)) {
-      return;
-    }
+    // if (!isDomainAllowed(domainConfigs, ROOT_PERMISSION_KEY)) {
+    //   return;
+    // }
 
     await installEarlyAdBlocker();
   } catch (error) {

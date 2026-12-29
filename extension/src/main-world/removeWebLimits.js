@@ -1,9 +1,5 @@
-/**
- * 移除 Web 限制，包括事件限制、DOM 0 事件限制、CSS 限制等
- * @author The Hanged Man
- * @version 1.0.0
- * @license MIT
- */
+// 移除 Web 限制，包括事件限制、DOM 0 事件限制、CSS 限制等
+
 (function () {
   'use strict';
   // 域名规则列表

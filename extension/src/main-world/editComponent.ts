@@ -1,8 +1,5 @@
-/**
- * @name editComponent
- * @description 适用于mria的vue2组件编辑脚本
- * @copyright manteia
- */
+// 适用于mria的vue2组件编辑脚本
+// @copyright manteia
 (() => {
   "use strict";
 

@@ -1,12 +1,13 @@
 import { forwardRef, lazy, Suspense, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { toast } from "@/document-api";
 import type { Comment } from "@/services/commentStorage";
-import type { ReplaceOptions } from "./views/ReplaceModal";
+import type { ReplaceOptions } from "./ReplaceModal";
 
-const TranslationPanel = lazy(() => import("./views/TranslationPanel"));
-const ReplaceModal = lazy(() => import("./views/ReplaceModal"));
-const CommentModal = lazy(() => import("./views/CommentModal"));
-const CommentDisplay = lazy(() => import("./views/CommentDisplay"));
+const TranslationPanel = lazy(() => import("./TranslationPanel"));
+const ReplaceModal = lazy(() => import("./ReplaceModal"));
+const CommentModal = lazy(() => import("./CommentModal"));
+const CommentDisplay = lazy(() => import("./CommentDisplay"));
+const TextareaAIControls = lazy(() => import("./TextareaAIControls"));
 const getCommentStorage = async () => (await import("@/services/commentStorage")).CommentStorage;
 
 export type RangeInfo = Required<NonNullable<Comment["rangeInfo"]>>;
@@ -192,7 +193,7 @@ const App = forwardRef<TextPanelActions>(function TextPanels(_, ref) {
       let pattern = searchText.replace(/[.*+?^=!:${}()|[\]\/\\]/g, "\\$&");
       if (options.wholeWord) pattern = `\\b${pattern}\\b`;
       const find = new RegExp(pattern, options.caseSensitive ? "g" : "gi");
-      const { default: findAndReplaceDOMText } = await import("./findAndReplaceDOMText");
+      const { default: findAndReplaceDOMText } = await import("../text-utils/findAndReplaceDOMText");
       if (!mounted.current) return;
       const instance = findAndReplaceDOMText(document.body, { find, replace: replacement, preset: "prose" });
       if (instance.matches.length > 0) toast.success(`成功替换 ${instance.matches.length} 处文本！`);
@@ -239,6 +240,7 @@ const App = forwardRef<TextPanelActions>(function TextPanels(_, ref) {
 
   return (
     <Suspense fallback={null}>
+      <TextareaAIControls root={root} loadAIConfig={loadAIConfig} toast={toast} />
       {translations.map((panel) => (
         <TranslationPanel
           key={panel.messageId}

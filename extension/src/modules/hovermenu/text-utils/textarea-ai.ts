@@ -615,9 +615,9 @@ export class TextareaAIControls {
     overlay.className = "textarea-ai-prompt-overlay";
     // 仅使用固定的模板；来自页面的 placeholder 通过 value 写入。
     overlay.innerHTML = `
-      <div class="textarea-ai-prompt-dialog" role="dialog" aria-label="编辑 AI 提示词">
+      <div class="textarea-ai-prompt-dialog" role="dialog" aria-label="AI 续写">
         <div class="textarea-ai-prompt-header">
-          <h3 class="textarea-ai-prompt-title">编辑 AI 提示词</h3>
+          <h3 class="textarea-ai-prompt-title">AI 续写</h3>
           <button type="button" class="textarea-ai-prompt-close" aria-label="关闭">✕</button>
         </div>
         <textarea class="textarea-ai-prompt-textarea" spellcheck="false"></textarea>

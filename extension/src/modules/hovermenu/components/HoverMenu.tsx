@@ -1,23 +1,16 @@
 /**
  * HoverMenu - 右键拖拽轮盘菜单（复刻 Quicker）
- *
- * 唤起：在页面任意位置按住鼠标右键并移动（超过 6px），
- *       以「按下的位置」为圆心展开饼状圆盘，并从圆心拉一条线指向光标。
- * 选择：光标落在内环扇区 → 高亮该项；该项有子项时外环显示其 children；
- *       光标移到外环扇区 → 高亮子项。
- * 执行：松开右键时，若光标停在外环（或内环的叶子项）上，执行对应动作；
- *       停在中心孔 / 圆盘外 / 按 Esc → 取消。
- *
- * 说明：
- * - 菜单是纯视觉层（pointer-events: none），不拦截页面，也不影响普通右键菜单
- *   （未拖动时不会阻止 contextmenu）。
- * - 内环 6 格、外环 12 格；超出容量截断，不做旋转翻页。
- *
  * @author Zero
  * @version v3.0.0
  * @license MIT
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { TeamOutlined } from "@ant-design/icons";
 import type { Tool } from "@/types";
 
@@ -240,7 +233,8 @@ const HoverMenu: React.FC<HoverMenuProps> = ({
     [activeParent],
   );
   /** 二级被截断的数量 */
-  const level2Hidden = (activeParent?.children?.length ?? 0) - level2Items.length;
+  const level2Hidden =
+    (activeParent?.children?.length ?? 0) - level2Items.length;
   /**
    * 外环起始角：与父级一级扇区的起始角对齐，
    * 这样二级菜单会从父扇区的位置开始顺时针排布，而不是永远从正上方开始。
@@ -476,7 +470,9 @@ const HoverMenu: React.FC<HoverMenuProps> = ({
         ]
           .filter(Boolean)
           .join(" ")}
-        style={{ clipPath: sectorClipPath(start, end, rInner, rOuter, geo.size) }}
+        style={{
+          clipPath: sectorClipPath(start, end, rInner, rOuter, geo.size),
+        }}
         role={tool ? "menuitem" : undefined}
         aria-label={tool?.label}
         aria-hidden={tool ? undefined : true}

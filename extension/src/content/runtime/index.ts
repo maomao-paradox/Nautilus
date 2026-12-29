@@ -238,11 +238,12 @@ export const initializeContent = async (ctx: AppContext): Promise<void> => {
   );
 
   whenDomReady(async () => {
-    initializeShadowMessage(ctx);
     // 创建阴影 DOM 并注入主世界脚本
     await injectScriptToActivateTab({
       file: await getMainWorldScript("nightingale-widget"),
     });
+    // 初始化上下文消息
+    await initializeShadowMessage(ctx);
     // 初始化鼠标轨迹
     await initializeWebpageMouseTrail();
     // 护眼提示：按 popup 开关启停 15 分钟定时器，到时强制弹出倒计时弹窗

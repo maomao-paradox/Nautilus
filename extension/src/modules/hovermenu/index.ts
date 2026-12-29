@@ -22,8 +22,8 @@ import { IconDocument, IconBookmark } from "@/assets/icons";
 import { BookmarkStorage } from "@/services/bookmarkStorage";
 
 // 通过 ?inline 导入聚合 SCSS 为字符串
-import sidebarStyles from "./styles/index.scss?inline";
-import TextFeatures from "./text";
+import sidebarStyles from "./styles/app.scss?inline";
+import TextFeatures from "./text-utils";
 import { getSelectionSnapshot } from "./selection";
 import { normalizeSidebarBrandColor } from "@/modules";
 

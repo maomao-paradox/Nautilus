@@ -3,7 +3,7 @@
  * 从 Vue 版本迁移的 SCSS 样式
  */
 
-@use "../../../../../assets/styles/scrollbar-theme.scss";
+@use "@/assets/styles/scrollbar-theme.scss";
 
 .translation-panel {
   @extend .scrollbar-teal;

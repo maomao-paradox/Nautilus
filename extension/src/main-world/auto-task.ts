@@ -1,8 +1,4 @@
-/**
- * @author Manteia
- * @date 2025-01-01
- * @description 自动任务脚本
-*/
+// 自动任务脚本
 
 import { MCPTool, type MCPToolConfig } from '@/types';
 
