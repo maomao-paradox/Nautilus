@@ -6,7 +6,7 @@
      "composite": true,
     "strict": true,
     "paths": {
-      "@nightingale/*": ["../nightingale/src/*"],
+      "@nightingale/*": ["../extension/src/*"],
       "@shared/types": ["../shared/src/types"],
       "@shared/types/*": ["../shared/src/types/*"],
       "@shared/icons/*": ["../shared/src/assets/icons/*"],
@@ -21,7 +21,8 @@
     "./src/**/*.ts",
     "./src/**/*.tsx",
     "./src/**/*.d.ts",
-    "../extension/src/types/min.d.ts"
+    "../extension/src/types/min.d.ts",
+    "../extension/src/config/const.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

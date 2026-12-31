@@ -1,0 +1,93 @@
+:root {
+  background: #0b0b0c;
+  color: #f5f3eb;
+  font-family: "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --gold: #ffca7d;
+  --margin: clamp(20px, 4.5vw, 110px);
+}
+
+body, h1 { margin: 0; }
+main {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 360px;
+  background: radial-gradient(ellipse at 50% 46%, #291e13 0%, #120f0c 37%, transparent 67%);
+}
+canvas {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(105vw, 113svh);
+  max-width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+header, footer, .brand, a, .controls, label, .title { display: flex; align-items: center; }
+header, footer {
+  position: absolute;
+  inset-inline: var(--margin);
+  z-index: 1;
+  justify-content: space-between;
+}
+header { top: 4svh; }
+footer { bottom: 5svh; }
+.brand { font-size: 32px; letter-spacing: -.065em; font-weight: bold; gap: 10px; }
+.brand img { width: 38px; filter: invert(1); }
+a, label { color: inherit; font-size: 14px; gap: 12px; min-height: 44px; text-decoration: none; letter-spacing: .06em; }
+a span { font-size: 22px; }
+a:hover { color: var(--gold); }
+.title {
+  align-items: baseline;
+  font-family: "Songti SC", SimSun, serif;
+  letter-spacing: .3em;
+  font-size: clamp(14px, 1.3vw, 26px);
+  gap: 2vw;
+}
+h1 {
+  font: 400 clamp(60px, 6vw, 136px)/.95 "Times New Roman", serif;
+  letter-spacing: -.055em;
+}
+.controls { gap: 26px; }
+label span { min-width: 3ch; font: 14px monospace; color: var(--gold); }
+input { width: clamp(105px, 12vw, 220px); accent-color: var(--gold); cursor: pointer; }
+button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border: 1px solid #f5f3eb80;
+  background: transparent;
+  color: inherit;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+button:hover { color: #0b0b0c; background: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+@media (max-aspect-ratio: 3/2) {
+  canvas { top: 47%; width: min(100%, 94svh); }
+}
+
+@media (max-width: 780px) and (orientation: portrait) {
+  .brand { font-size: 25px; gap: 6px; }
+  .brand img { width: 30px; }
+  canvas { top: 41%; width: min(100vw, 79svh); }
+  footer { flex-direction: column; align-items: stretch; gap: 26px; }
+  .title { gap: 18px; }
+  h1 { font-size: min(13vw, 9svh); }
+  label, input { flex: 1; min-width: 0; }
+}
+
+@media (max-height: 550px) and (orientation: landscape) {
+  .brand { font-size: 24px; }
+  .brand img { width: 26px; }
+  .title { font-size: 0; }
+  h1 { font-size: 40px; }
+  .controls { gap: 10px; }
+  header { top: 1svh; }
+  footer { bottom: 2svh; }
+  canvas { width: min(72vw, 106svh); }
+}
