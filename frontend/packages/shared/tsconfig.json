@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,    
+    "allowSyntheticDefaultImports": true,
+    "target": "es2021",
+    "module": "esnext",
+    "moduleResolution": "node",
+    "isolatedModules": true,
+    "strict": true,
+    "paths": {
+      // shared 组件仍会引用核心工具（event/hooks/utils/document-api 等），
+      // 构建时由全局别名统一解析到 nightingale
+      "@nightingale/*": ["../extension/src/*"],
+      "@shared/*": ["./src/*"]
+    },
+    "lib": ["es2021", "dom", "dom.iterable"],
+    "skipLibCheck": true,
+    "types": ["chrome"],
+    "typeRoots": ["../../node_modules/@types"]
+  },
+  "include": ["./src/**/*.ts", "./src/**/*.tsx", "./src/**/*.vue", "./src/**/*.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}

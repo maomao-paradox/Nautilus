@@ -1,0 +1,121 @@
+.poster {
+  width: 100%;
+  position: relative;
+  background: transparent;
+  overflow: hidden;
+
+  .bg-contour {
+    position: absolute;
+    inset: 0;
+    background-image: url("./contour-lines.svg");
+    background-size: cover;
+    opacity: 0.4;
+  }
+
+  .chromatic {
+    position: relative;
+    font-family: "Didot", "Bodoni MT", serif;
+    font-size: 22px;
+    font-weight: 900;
+
+    /* 主层：纹理填充文字 */
+    background-image: url("./mountain.jpg");
+    background-size: cover;
+    -webkit-background-clip: text;
+    background-clip: text;
+    // color: transparent;   /* ← 关键：本体透明 */
+    filter: drop-shadow(0 0 0 #ff0044) drop-shadow(0 0 0 #0044ff);
+  }
+
+  .chromatic::before,
+  .chromatic::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transition: transform 0.5s ease;
+  }
+
+  .chromatic::before {
+    background: #ff0044;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transform: translate(0, 0);
+    mix-blend-mode: multiply;
+  }
+
+  .chromatic::after {
+    background: #0044ff;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transform: translate(0, 0);
+    mix-blend-mode: multiply;
+  }
+
+  &:hover {
+    .chromatic::before {
+      transform: translate(-2px, 0);
+    }
+    .chromatic::after {
+      transform: translate(2px, 0);
+    }
+  }
+}
+
+/* 右下 45 度切角 */
+@utility clip-corner-br {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%
+  );
+}
+
+/* 对角 45 度切角 */
+@utility clip-corner-diagonal {
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+
+/* 警示斜条纹背景 */
+@utility bg-hazard-stripes {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #ffe600,
+    #ffe600 10px,
+    #121212 10px,
+    #121212 20px
+  );
+}
+
+#animation .text-xl {
+  font-size: 1.5rem;
+  color: currentColor;
+  letter-spacing: 0.06em;
+}
+
+#animation {
+  .docs-demo-template {
+    display: none;
+  }
+
+  .demo polygon {
+    filter: url(#displacementFilter);
+  }
+
+  .square {
+    width: 2rem;
+    height: 2rem;
+    background-color: #ff0044;
+  }
+}

@@ -1,0 +1,30 @@
+{
+  // Workspace 根解决方案配置：各包拥有自己的 tsconfig.json，
+  // 根配置仅用于编辑器与 project references 的聚合入口。
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "target": "es2021",
+    "module": "esnext",
+    "moduleResolution": "node",
+    "isolatedModules": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "lib": ["es2021", "dom", "dom.iterable", "scripthost"],
+    "types": ["chrome"],
+    "paths": {
+      "@nightingale/*": ["./packages/extension/src/*"],
+      "@main-world/*": ["./packages/main-world/src/*"],
+      "@shared/types": ["./packages/shared/src/types"],
+      "@shared/types/*": ["./packages/shared/src/types/*"],
+      "@shared/components/*": ["./packages/shared/src/components/*"],
+      "@shared/icons": ["./packages/shared/src/assets/icons"],
+      "@shared/icons/*": ["./packages/shared/src/assets/icons/*"]
+    }
+  },
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/extension" },
+    { "path": "./packages/main-world" }
+  ]
+}

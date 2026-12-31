@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POW 测试工具</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .success {
+            color: green;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 0, 0, .3);
+            border-radius: 50%;
+            border-top-color: #000;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        
+        #resultContent pre {
+            /* 确保pre标签也能换行 */
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            word-break: break-all;
+            background-color: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>POW 测试工具</h1>
+
+        <div class="form-group">
+            <label for="challenge">POW Challenge:</label>
+            <textarea id="challenge" placeholder="输入 POW challenge..."></textarea>
+        </div>
+
+        <div class="form-group">
+            <button id="fetchChallenge">获取 Challenge</button>
+            <button id="calculateAnswer">计算 Answer</button>
+        </div>
+
+        <div class="result">
+            <h3>结果:</h3>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let worker;
+        let isWorkerReady = false;
+
+        // 初始化 worker
+        function initWorker() {
+            try {
+                worker = new Worker('@nightingale/../public/static/js/33614.25c7f8f220.js');
+                console.log('Worker 创建成功');
+                
+                // 监听 worker 消息
+                worker.onmessage = function (event) {
+                    console.log('从 worker 接收:', event.data);
+                };
+
+                // 处理 worker 错误
+                worker.onerror = function (error) {
+                    console.error('Worker 错误:', error);
+                };
+
+                isWorkerReady = true;
+                return true;
+            } catch (error) {
+                console.error('创建 worker 错误:', error);
+                return false;
+            }
+        }
+
+        // 测试 POW challenge
+        function testPOW(challenge) {
+            return new Promise((resolve, reject) => {
+                if (!isWorkerReady) {
+                    reject(new Error('Worker 未准备好'));
+                    return;
+                }
+
+                try {
+                    console.log('发送 POW challenge:', challenge);
+
+                    // 临时修改 onmessage 处理，等待 POW 计算完成
+                    const originalOnMessage = worker.onmessage;
+
+                    worker.onmessage = function (event) {
+                        console.log('从 worker 接收:', event.data);
+                        if (event.data.type === 'pow-answer') {
+                            const jsonObject = {
+                                ...event.data.answer,
+                                target_path: "/api/v0/chat/completion"
+                            };
+                            const powResponse = btoa(unescape(encodeURIComponent(JSON.stringify(jsonObject))));
+                            console.log('生成的 POW response:', powResponse);
+
+                            // 恢复原始 onmessage 处理
+                            worker.onmessage = originalOnMessage;
+                            resolve({
+                                answer: event.data.answer,
+                                powResponse: powResponse
+                            });
+                        } else if (event.data.type === 'pow-error') {
+                            console.error(event.data);
+                            worker.onmessage = originalOnMessage;
+                            reject(new Error('POW 计算失败'));
+                        } else {
+                            // 其他消息交给原始处理函数
+                            if (originalOnMessage) {
+                                originalOnMessage(event);
+                            }
+                        }
+                    };
+
+                    worker.postMessage({
+                        type: "pow-challenge",
+                        challenge: challenge
+                    });
+
+                    // 设置超时
+                    setTimeout(() => {
+                        worker.onmessage = originalOnMessage;
+                        reject(new Error('POW 计算超时'));
+                    }, 30000); // 30秒超时
+                } catch (error) {
+                    console.error('testPOW 错误:', error);
+                    reject(error);
+                }
+            });
+        }
+
+        // 获取 Challenge
+        async function fetchChallenge() {
+            const resultContent = document.getElementById('resultContent');
+            resultContent.innerHTML = '<div class="loading"></div> 正在获取 challenge...';
+
+            try {
+                // 这里应该是真实的 API 调用，但为了测试，我们使用模拟数据
+                // 实际使用时，需要替换为真实的 API 调用
+                const mockChallenge = {
+                    "challenge": {
+                        "algorithm": "DeepSeekHashV1",
+                        "challenge": "cef623721f433bca6cd24cccce43c9d0a8a15563d9d5223d70ac4bfb1e44ee94",
+                        "salt": "3b5087e8be88dc6046cf",
+                        "signature": "8006b3ec946185b4061fe0857d89345de7737a01c48df7f54c6a61cf7b510831",
+                        "difficulty": 144000,
+                        "expireAt": 1768294538216,
+                        "expire_after": 300000,
+                        "target_path": "/api/v0/chat/completion"
+                    }
+                };
+
+                document.getElementById('challenge').value = JSON.stringify(mockChallenge.challenge, null, 2);
+                resultContent.innerHTML = '<div class="success">✓ Challenge 获取成功</div>';
+            } catch (error) {
+                console.error('获取 challenge 错误:', error);
+                resultContent.innerHTML = `<div class="error">✗ 获取 challenge 失败: ${error.message}</div>`;
+            }
+        }
+
+        // 计算 Answer
+        async function calculateAnswer() {
+            const challengeText = document.getElementById('challenge').value;
+            const resultContent = document.getElementById('resultContent');
+
+            if (!challengeText) {
+                resultContent.innerHTML = '<div class="error">✗ 请先输入 challenge</div>';
+                return;
+            }
+
+            resultContent.innerHTML = '<div class="loading"></div> 正在计算 answer...';
+
+            try {
+                const challenge = JSON.parse(challengeText);
+                const result = await testPOW(challenge);
+
+                resultContent.innerHTML = `
+                    <div class="success">✓ Answer 计算成功</div>
+                    <h4>Answer:</h4>
+                    <pre>${JSON.stringify(result.answer, null, 2)}</pre>
+                    <h4>POW Response:</h4>
+                    <pre>${result.powResponse}</pre>
+                `;
+            } catch (error) {
+                console.error('计算 answer 错误:', error);
+                resultContent.innerHTML = `<div class="error">✗ 计算 answer 失败: ${error.message}</div>`;
+            }
+        }
+
+        // 初始化
+        window.onload = function () {
+            // 初始化 worker
+            const workerInitialized = initWorker();
+            if (!workerInitialized) {
+                document.getElementById('resultContent').innerHTML = '<div class="error">✗ Worker 初始化失败</div>';
+            }
+
+            // 绑定事件
+            document.getElementById('fetchChallenge').addEventListener('click', fetchChallenge);
+            document.getElementById('calculateAnswer').addEventListener('click', calculateAnswer);
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "main-world",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Nautilus 主世界（MAIN world）注入脚本：由独立 webpack 构建为 IIFE 产物并合并 file-map",
+  "scripts": {
+    "build": "webpack --config webpack.mainworld.config.cjs --mode production"
+  }
+}

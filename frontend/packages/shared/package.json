@@ -1,0 +1,16 @@
+{
+  "name": "shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nautilus 跨包共享：通用组件、类型与图标资源（源码直接被 vite/tsc 以 @shared/* 别名消费，不单独构建）",
+  "exports": {
+    "./components/*": "./src/components/*",
+    "./types": "./src/types/index.ts",
+    "./types/*": "./src/types/*",
+    "./icons/*": "./src/assets/icons/*"
+  },
+  "scripts": {
+    "dev:components": "vite --open /src/components.html"
+  }
+}

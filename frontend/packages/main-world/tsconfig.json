@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "es2021",
+    "module": "esnext",
+    "moduleResolution": "node",
+    "strict": true,
+    "paths": {
+      "@nightingale/*": ["../nightingale/src/*"],
+      "@shared/types": ["../shared/src/types"],
+      "@shared/types/*": ["../shared/src/types/*"],
+      "@shared/icons/*": ["../shared/src/assets/icons/*"],
+      "@shared": ["../shared/src"]
+    },
+    "lib": ["es2021", "dom", "dom.iterable", "scripthost"],
+    "types": ["chrome"],
+    "skipLibCheck": true,
+    "typeRoots": ["../../node_modules/@types"]
+  },
+  "include": [
+    "./src/**/*.ts",
+    "./src/**/*.tsx",
+    "./src/**/*.d.ts",
+    "../shared/src/types/min.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

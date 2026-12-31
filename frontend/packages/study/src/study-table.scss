@@ -1,0 +1,48 @@
+.virtual-table-container {
+  height: 600px;
+  overflow: auto;
+}
+.virtual-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  height: 40px;
+  z-index: 2;
+  background-color: #f5f5f5;
+  display: flex;
+}
+.virtual-header-cell {
+  position: absolute;
+  height: 40px;
+  border: 1px solid #ddd;
+  padding: 8px;
+  box-sizing: border-box;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  background-color: #e8e8e8;
+}
+
+.virtual-row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+}
+
+.virtual-cell {
+  position: absolute;
+  height: 100%;
+  border: 1px solid #eee;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #fff; // 👈 默认白色背景
+  transition: background-color 0.15s ease; // 👈 过渡动画
+}
+.virtual-row:hover .virtual-cell {
+  background-color: #e6f7ff !important;
+}
+.virtual-row:hover .virtual-cell {
+  border-color: #91d5ff !important;
+}

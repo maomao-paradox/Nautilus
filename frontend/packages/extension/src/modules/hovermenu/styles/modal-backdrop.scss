@@ -1,0 +1,43 @@
+/**
+ * hovermenu 公共遮罩层（由 TextSection 统一渲染）
+ *
+ * 所有模态浮层共用同一个背景与点击关闭层，避免每个弹窗各写一套
+ * position/z-index/背景。两种变体：
+ * - modal：深色模糊背景 + flex 居中，用于替换 / 留言 / AI 提示词弹窗；
+ * - plain：透明背景，仅捕获外部点击，用于定位在留言标记旁的 CommentDisplay。
+ */
+.hovermenu-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999998;
+  pointer-events: auto;
+  animation: hovermenu-overlay-in 0.2s ease;
+
+  &--modal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.42);
+    backdrop-filter: blur(8px);
+  }
+
+  &--plain {
+    background: transparent;
+  }
+}
+
+@keyframes hovermenu-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hovermenu-overlay {
+    animation: none;
+  }
+}

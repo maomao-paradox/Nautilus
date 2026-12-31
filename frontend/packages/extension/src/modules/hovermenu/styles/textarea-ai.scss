@@ -1,0 +1,128 @@
+/**
+ * Textarea AI 相关样式
+ *
+ * 层级结构（独立于模块容器内的统一遮罩）：
+ * .textarea-ai-layer            ShadowRoot 下与 #shadow-app-hovermenu 平级的高层宿主
+ *   └── .hovermenu-overlay--modal 复用公共遮罩（背景/模糊/flex 居中）
+ *       └── .textarea-ai-prompt-dialog 弹窗本体（flex 子项，无需自身定位）
+ */
+
+.textarea-ai-layer {
+  position: fixed;
+  inset: 0;
+  // 必须高于模块容器内统一遮罩的 9999998，突破父级层叠体系
+  z-index: 10000000;
+  // 宿主本身常驻但无内容，默认不拦截页面指针；内部遮罩恢复 auto
+  pointer-events: none;
+}
+
+.textarea-ai-layer .hovermenu-overlay {
+  pointer-events: auto;
+}
+
+.textarea-ai-prompt-dialog {
+  position: relative;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  padding: 12px 18px;
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+.textarea-ai-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.textarea-ai-prompt-title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #1f2937;
+  margin: 0;
+}
+
+.textarea-ai-prompt-close {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: #f3f4f6;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #6b7280;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: #e5e7eb;
+  }
+}
+
+.textarea-ai-prompt-textarea {
+  background-color: beige;
+  width: 100%;
+  min-height: 160px;
+  max-height: 320px;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 16px;
+  color: #1f2937;
+  resize: vertical;
+  font-family: inherit;
+  box-sizing: border-box;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+}
+
+.textarea-ai-prompt-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  justify-content: flex-end;
+}
+
+.textarea-ai-prompt-btn {
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s ease;
+}
+
+.textarea-ai-prompt-btn-cancel {
+  background: #f3f4f6;
+  color: #374151;
+
+  &:hover {
+    background: #e5e7eb;
+  }
+}
+
+.textarea-ai-prompt-btn-confirm {
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #ffffff;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  }
+}
