@@ -14,7 +14,7 @@
 export const AI_PROACTIVE_CHAT_ENABLED_KEY = "aiProactiveChatEnabled";
 
 /** 默认开启 —— 保持现有主动聊天行为 */
-const DEFAULT_ENABLED = true;
+const DEFAULT_ENABLED = false;
 
 /**
  * 异步读取当前开关状态

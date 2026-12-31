@@ -21,22 +21,22 @@ const getAppEntryUrl = async (appName: string) =>
 export const contentDomains = import.meta.env.VITE_CONTENT_DOMAIN?.split(
   ",",
 ) || [
-  "Radius",
-  "Zentao",
-  "Mria",
-  "Qapro",
-  "Teach",
-  "Lanhuapp",
-  "Portainer",
-  "Alweb",
+  "radius",
+  "zentao",
+  "mria",
+  "qapro",
+  "teach",
+  "lanhuapp",
+  "portainer",
+  "alweb",
 ];
 
 export const contentModules: Map<string, ModuleOption> = contentDomains.reduce(
   (acc: Map<string, ModuleOption>, domain: string) =>
     acc.set(domain, {
-      domainKey: `content${domain}Domains`,
+      domainKey: `content-${domain}`,
       flag: `__CONTENT_SCRIPT_${domain.toUpperCase()}`,
-      path: getContentScriptUrl(domain.toLowerCase()),
+      path: getContentScriptUrl(domain),
     }),
   new Map(),
 );

@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react";
 import { contentDomains } from "@nightingale/config";
 import { domainConfigsKey } from "@nightingale/config/const";
 import { storage } from "@nightingale/stores";
+import { extractLoadedDomains } from "@nightingale/utils";
 
 /**
  * 域名配置项类型
@@ -55,7 +56,9 @@ export const useDomainManager = () => {
 
       // 当没有存储配置时，使用默认配置
       if (!configs || Object.keys(configs).length === 0) {
-        configs = contentDomains.reduce(
+        const { contentDomains: loadedContentDomains } =
+          await extractLoadedDomains();
+        configs = loadedContentDomains.reduce(
           (acc: DomainConfigs, domain: string) => {
             acc[domain] = {
               enabled: true,

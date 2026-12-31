@@ -196,6 +196,32 @@ export const getChunkFileMap = (): Promise<FileMap> => {
   return fileMapPromise;
 };
 
+// 从file-map中提取加载了哪些内容脚本，哪些模块，哪些可用iife
+export const extractLoadedDomains = async (): Promise<{
+  contentDomains: string[];
+  appDomains: string[];
+  iifeDomains: string[];
+}> => {
+  const map = await getChunkFileMap();
+  const contentDomains: string[] = [];
+  const appDomains: string[] = [];
+  const iifeDomains: string[] = [];
+  Object.keys(map).forEach((key) => {
+    if (key.startsWith("js/content/")) {
+      contentDomains.push(key.split("js/content/content-")[1]);
+    } else if (key.startsWith("js/modules/")) {
+      appDomains.push(key.split("js/modules/")[1]);
+    } else if (key.startsWith("js/main-world/")) {
+      iifeDomains.push(key.split("js/main-world/")[1]);
+    }
+  });
+  return {
+    contentDomains,
+    appDomains,
+    iifeDomains,
+  };
+};
+
 /**
  * 清除 file-map 缓存与进行中状态（测试隔离或强制刷新映射时使用），
  * 同时清空 WASM 解密器内部缓存，避免旧 map 残留。
@@ -232,9 +258,7 @@ export const getAssetsAbstractPath = async (path: string) => {
  * 解析 main-world 注入脚本的扩展资源 URL。
  * 异步等待 file-map 就绪，避免在映射加载完成前拿到未 hash 的兜底路径导致 404。
  */
-export const getMainWorldScript = (
-  scriptName: string,
-): Promise<string> => {
+export const getMainWorldScript = (scriptName: string): Promise<string> => {
   const scriptPath = "js/main-world/" + scriptName;
   return getAssetsAbstractPath(scriptPath);
 };

@@ -3,6 +3,7 @@
     "target": "es2021",
     "module": "esnext",
     "moduleResolution": "node",
+     "composite": true,
     "strict": true,
     "paths": {
       "@nightingale/*": ["../nightingale/src/*"],
@@ -20,7 +21,7 @@
     "./src/**/*.ts",
     "./src/**/*.tsx",
     "./src/**/*.d.ts",
-    "../shared/src/types/min.d.ts"
+    "../extension/src/types/min.d.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

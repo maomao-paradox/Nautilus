@@ -4,6 +4,7 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "target": "es2021",
+    "composite": true,
     "module": "esnext",
     "moduleResolution": "node",
     "isolatedModules": true,
@@ -13,6 +14,8 @@
       "@main-world/*": ["../main-world/src/*"],
       "@shared/types": ["../shared/src/types"],
       "@shared/types/*": ["../shared/src/types/*"],
+      "@shared/utils": ["../shared/src/utils"],
+      "@shared/utils/*": ["../shared/src/utils/*"],
       "@shared/components/*": ["../shared/src/components/*"],
       "@shared/icons": ["../shared/src/assets/icons"],
       "@shared/icons/*": ["../shared/src/assets/icons/*"]
@@ -30,6 +33,8 @@
     "./test/**/*.ts",
     "./test/**/*.tsx",
     "./test/**/*.d.ts",
+    "../shared/src/types/index.ts",
+    "../shared/src/utils/index.ts"
   ],
   "exclude": ["node_modules", "dist", "build"]
 }

@@ -8,7 +8,9 @@
     "./components/*": "./src/components/*",
     "./types": "./src/types/index.ts",
     "./types/*": "./src/types/*",
-    "./icons/*": "./src/assets/icons/*"
+    "./icons/*": "./src/assets/icons/*",
+    "./utils/*": "./src/utils/*",
+    "./utils": "./src/utils/index.ts"
   },
   "scripts": {
     "dev:components": "vite --open /src/components.html"

@@ -46,6 +46,7 @@ import {
   setAIProactiveChatEnabled,
 } from "@nightingale/service-worker/background/proactive-chat-toggle";
 import "./setting-page.scss";
+import { extractLoadedDomains } from "@nightingale/utils";
 
 /**
  * 保存状态类型
@@ -96,39 +97,68 @@ export const SettingPage: FC<{}> = () => {
   const [aiProactiveChatEnabled, setAiProactiveChatEnabledState] =
     useState<boolean>(false);
 
+  const [loadedContentScripts, setLoadedContentScripts] = useState<string[]>(
+    [],
+  );
+
+  const [loadedPluginConfigs, setLoadedPluginConfigs] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    extractLoadedDomains().then(({ contentDomains, appDomains }) => {
+      if (!cancelled) {
+        setLoadedContentScripts(contentDomains);
+        setLoadedPluginConfigs(appDomains);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [extractLoadedDomains]);
+
   // 保存状态重置定时器
   const saveResetTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
 
-  const availableContentScripts = useMemo(
-    () =>
-      Object.entries(domainConfigs)
-        .filter(([key, config]) => {
-          if (key === "Eve") return false;
-          if (typeof config === "object" && config !== null) {
-            return (config as DomainConfigItem).enabled;
-          }
-          return true;
-        })
-        .map(([key]) => key),
-    [domainConfigs],
-  );
+  const availableContentScripts = useMemo(() => {
+    return Object.entries(domainConfigs).filter(([key]) => {
+      if (key === "Eve") return false;
+      if (!loadedContentScripts.includes(key)) return false;
+      // if (typeof config === "object" && config !== null) {
+      //   return (config as DomainConfigItem).enabled;
+      // }
+      return true;
+    });
+  }, [domainConfigs, loadedContentScripts]);
 
-  /** 插件配置条目列表 */
-  const pluginConfigEntries = Object.entries(pluginConfigs).filter(
-    ([key]) => key !== "godMode",
-  );
+  // 可用插件配置条目列表
+  const availablePluginConfigs = useMemo(() => {
+    return Object.entries(pluginConfigs).filter(([key]) => {
+      if (key === "godMode") return false;
+      if (!loadedPluginConfigs.includes(key)) return false;
+      // if (typeof config === "object" && config !== null) {
+      //   return (config as DomainConfigItem).enabled;
+      // }
+      return true;
+    });
+  }, [pluginConfigs, loadedPluginConfigs]);
 
   /** 已启用的插件数量 */
-  const enabledPluginCount = pluginConfigEntries.filter(([, app]) =>
-    Boolean(app?.enabled || false),
-  ).length;
+  const enabledPluginCount = useMemo(
+    () =>
+      availablePluginConfigs.filter(([, app]) => Boolean(app?.enabled || false))
+        .length,
+    [availablePluginConfigs],
+  );
 
   /** 已配置路由的插件数量 */
-  const routedPluginCount = pluginConfigEntries.filter(
-    ([, value]) => value?.type !== undefined,
-  ).length;
+  const routedPluginCount = useMemo(
+    () =>
+      availablePluginConfigs.filter(([, value]) => value?.type !== undefined)
+        .length,
+    [availablePluginConfigs],
+  );
 
   /** 当前主题标签 */
   const currentThemeLabel =
@@ -219,10 +249,10 @@ export const SettingPage: FC<{}> = () => {
 
         if (scriptKey && key === scriptKey) {
           filteredDomains.push(currentActivedTabDomain);
+          config.domains = Array.from(new Set(filteredDomains)).join(",");
+          newDomainConfigs[key] = config;
+          break;
         }
-
-        config.domains = Array.from(new Set(filteredDomains)).join(",");
-        newDomainConfigs[key] = config;
       }
       // 实际使用时需要根据项目结构调整
       await saveDomainConfigs(newDomainConfigs);
@@ -398,9 +428,9 @@ export const SettingPage: FC<{}> = () => {
     if (!currentActivedTabDomain) return;
 
     maLogger.log("当前活动标签页域名:", currentActivedTabDomain);
-    maLogger.log("当前可用脚本:", availableContentScripts);
+    maLogger.log("当前可用脚本:", loadedContentScripts);
 
-    for (const scriptKey of availableContentScripts) {
+    for (const scriptKey of loadedContentScripts) {
       maLogger.log(
         scriptKey,
         "当前脚本域名列表:",
@@ -416,7 +446,7 @@ export const SettingPage: FC<{}> = () => {
         return;
       }
     }
-  }, [currentActivedTabDomain, availableContentScripts]);
+  }, [currentActivedTabDomain, loadedContentScripts]);
 
   const handleChangeContentScript = useCallback(
     (e: any): void => {
@@ -463,7 +493,7 @@ export const SettingPage: FC<{}> = () => {
         <div className="settings-summary">
           <div className="summary-chip">
             <span>配置项</span>
-            <strong>{pluginConfigEntries.length}</strong>
+            <strong>{availablePluginConfigs.length}</strong>
           </div>
           <div className="summary-chip summary-chip--accent">
             <span>已启用</span>
@@ -566,15 +596,15 @@ export const SettingPage: FC<{}> = () => {
                   value={selectedContentScript}
                   className="content-script-select"
                   disabled={
-                    availableContentScripts.length === 0 ||
+                    Object.keys(domainConfigs).length === 0 ||
                     !currentActivedTabDomain
                   }
                   onChange={handleChangeContentScript}
                 >
                   <option value="">不启用内容脚本</option>
-                  {availableContentScripts.map((script) => (
-                    <option key={script} value={script}>
-                      {script}
+                  {availableContentScripts.map(([key, config]) => (
+                    <option key={key} value={key} disabled={!config.enabled}>
+                      {key}
                     </option>
                   ))}
                 </select>
@@ -634,8 +664,8 @@ export const SettingPage: FC<{}> = () => {
               />
             </div>
 
-            {pluginConfigEntries.length > 0 ? (
-              pluginConfigEntries.map(([key, app]) => (
+            {availablePluginConfigs.length > 0 ? (
+              availablePluginConfigs.map(([key, app]) => (
                 <div key={key} className="switch-row">
                   <MASwitch
                     label={(app as any).name}

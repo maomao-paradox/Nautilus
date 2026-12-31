@@ -5,6 +5,7 @@
     "allowSyntheticDefaultImports": true,
     "target": "es2021",
     "module": "esnext",
+    "composite": true,
     "moduleResolution": "node",
     "isolatedModules": true,
     "strict": true,
@@ -19,6 +20,6 @@
     "types": ["chrome"],
     "typeRoots": ["../../node_modules/@types"]
   },
-  "include": ["./src/**/*.ts", "./src/**/*.tsx", "./src/**/*.vue", "./src/**/*.d.ts"],
+  "include": ["./src/**/*.ts", "./src/**/*.tsx", "./src/**/*.vue", "./src/**/*.d.ts", "../extension/src/types/min.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

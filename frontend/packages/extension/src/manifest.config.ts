@@ -17,7 +17,7 @@ export const createManifest = (pages: ManifestPageFlags) =>
     description: "__MSG_pluginDesc__",
     default_locale: "zh_CN",
     minimum_chrome_version: "127.0",
-    key: "ZXh0ZW5zaW9uX2RlZmF1bHRfcHVibGljX2tleQ==",
+    key: "d0d3d0e0a21b9d48bfe154437f53851409e05ed0788ccd9a5a430d441a876861a6266fa084b5317886a4e265106a4ca86ab58427aa84dbca2169a2d8a042322e",
 
     icons: {
       16: "imgs/favicon.png" as never,

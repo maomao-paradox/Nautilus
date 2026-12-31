@@ -14,7 +14,6 @@ import {
 import BookmarkPage from "./views/BookmarkPage";
 import SettingPage from "./views/SettingPage";
 import TOTPTokenPage from "./views/TOTPTokenPage";
-import AchievementPage from "./views/AchievementPage";
 import { useDomainState } from "./composables/useDomainState";
 import { usePopupTheme } from "./composables/usePopupTheme";
 import { usePopupMouseTrail } from "./composables/usePopupMouseTrail";

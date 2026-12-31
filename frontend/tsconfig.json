@@ -3,7 +3,8 @@
   // 根配置仅用于编辑器与 project references 的聚合入口。
   "compilerOptions": {
     "jsx": "react-jsx",
-    "resolveJsonModule": true,
+    "resolveJsonModule": true,    
+    "allowSyntheticDefaultImports": true,
     "target": "es2021",
     "module": "esnext",
     "moduleResolution": "node",

@@ -10,7 +10,7 @@
 import { type Requester } from "@nightingale/services/api/mria-api";
 import { type Logger } from "@nightingale/utils";
 import "react";
-import { ModelContext } from "./web-mcp";
+import { ModelContext } from "../../../shared/src/types/web-mcp";
 
 export {};
 

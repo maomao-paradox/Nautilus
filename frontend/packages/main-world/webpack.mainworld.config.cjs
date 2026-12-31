@@ -150,7 +150,7 @@ module.exports = (env, argv) => {
           "../shared/src/assets/icons",
         ),
         "@shared": path.resolve(__dirname, "../shared/src"),
-        "@nightingale": path.resolve(__dirname, "../nightingale/src"),
+        "@nightingale": path.resolve(__dirname, "../extension/src"),
       },
       extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],
     },
